@@ -16464,3 +16464,60 @@ body { font-variant-numeric: oldstyle-nums proportional-nums; }
   .detail-cast-panel .cast-strip { gap:.75rem !important; }
   .detail-cast-panel .cast-strip .cast-card { flex-basis:min(78vw,320px) !important; height:clamp(360px,112vw,440px); }
 }
+
+/* Actor discovery cards follow the wide, poster-backed genre card treatment. */
+.actors-page .actors-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  gap:clamp(.75rem,1.1vw,1.25rem) !important;
+}
+.actors-page .actor-card,
+.actors-page .actor-card-skeleton {
+  aspect-ratio:auto !important;
+  min-height:clamp(230px,20vw,380px) !important;
+  border-radius:5px !important;
+}
+.actors-page .actor-card {
+  border-color:var(--app-border);
+  box-shadow:0 24px 80px var(--app-shadow);
+}
+.actors-page .actor-card img { opacity:.78; }
+.actors-page .actor-card::after {
+  background:linear-gradient(0deg,rgba(0,0,0,.9),rgba(0,0,0,.1) 70%);
+}
+.actors-page .actor-card span {
+  bottom:2.6rem;
+  left:1.25rem;
+  right:3.5rem;
+  font-size:clamp(1.25rem,1.5vw,1.75rem);
+  font-weight:950;
+}
+.actors-page .actor-card small {
+  bottom:1.2rem;
+  left:1.25rem;
+  right:3.5rem;
+  font-size:.76rem;
+}
+.actors-page .actor-card-arrow {
+  position:absolute;
+  z-index:1;
+  right:1.25rem;
+  bottom:1.3rem;
+  width:1.15rem;
+  height:1.15rem;
+  opacity:0;
+  transform:translate(-6px,6px);
+  transition:opacity 280ms ease,transform 380ms ease;
+}
+.actors-page .actor-card:hover .actor-card-arrow,
+.actors-page .actor-card:focus-visible .actor-card-arrow {
+  opacity:1;
+  transform:translate(0,0);
+}
+@media (max-width:1100px) {
+  .actors-page .actors-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+}
+@media (max-width:640px) {
+  .actors-page .actors-grid { grid-template-columns:minmax(0,1fr) !important; }
+  .actors-page .actor-card,
+  .actors-page .actor-card-skeleton { min-height:190px !important; }
+}
