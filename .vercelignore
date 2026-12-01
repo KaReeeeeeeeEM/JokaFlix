@@ -1,0 +1,5 @@
+jokaflix/.env
+jokaflix/.env.local
+jokaflix/.env.*.local
+jokaflix/.next
+jokaflix/.vercel

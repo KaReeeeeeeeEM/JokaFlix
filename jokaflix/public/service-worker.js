@@ -1,5 +1,5 @@
-const CACHE_NAME = "jokaflix-pwa-v2";
-const APP_SHELL = ["/", "/manifest.json", "/favicon.png", "/logo-sub.png"];
+const CACHE_NAME = "jokaflix-pwa-v3";
+const APP_SHELL = ["/", "/manifest.json", "/jokaflix-mark.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -25,6 +25,9 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Next.js build assets are content-addressed and must always come from the
+  // current build; serving a cached stylesheet can leave layout fixes invisible.
+  if (url.pathname.startsWith("/_next/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(

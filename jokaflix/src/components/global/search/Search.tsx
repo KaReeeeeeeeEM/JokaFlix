@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { PlayCircle, Search } from "lucide-react";
+import { Play, Search } from "lucide-react";
 import type { TrendingMovie } from "../../../../types";
 import { useFetch } from "../../../api";
 import { trackAnalyticsEvent } from "../../../lib/analytics-client";
@@ -207,7 +207,7 @@ export default function SearchDrawer() {
                       </span>
                     </span>
                     <span className="search-suggestion-play" aria-hidden="true">
-                      <PlayCircle className="h-8 w-8" />
+                      <Play className="h-5 w-5" fill="currentColor" />
                     </span>
                   </Link>
                 );

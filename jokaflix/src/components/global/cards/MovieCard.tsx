@@ -1,10 +1,33 @@
 "use client";
 
+import * as React from "react";
 import { Card } from "../../ui/card";
 import type { TrendingMovie } from "../../../../types";
 import Link from "next/link";
-import { Play } from "lucide-react";
+import { CalendarClock, Play } from "lucide-react";
 import { trackAnalyticsEvent } from "../../../lib/analytics-client";
+
+function ReleaseTimer({ date }: { date: string }) {
+  const [now, setNow] = React.useState(0);
+  React.useEffect(() => {
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const target = new Date(`${date}T00:00:00`).getTime();
+  const secondsLeft = now ? Math.max(0, Math.floor((target - now) / 1000)) : 0;
+  const units = [
+    { value: Math.floor(secondsLeft / 86400), label: "D" },
+    { value: Math.floor((secondsLeft % 86400) / 3600), label: "H" },
+    { value: Math.floor((secondsLeft % 3600) / 60), label: "M" },
+    { value: secondsLeft % 60, label: "S" },
+  ];
+
+  return <span className="movie-card-release-timer" aria-label={`Releases in ${units.map((unit) => `${unit.value} ${unit.label === "D" ? "days" : unit.label === "H" ? "hours" : unit.label === "M" ? "minutes" : "seconds"}`).join(", ")}`}>
+    <span className="movie-card-release-units">{units.map(({ value, label }) => <span className="movie-card-release-unit" key={label}><strong>{String(value).padStart(label === "D" ? 1 : 2, "0")}</strong><small>{label}</small></span>)}</span>
+  </span>;
+}
 
 type MovieCardProps = {
   movie: TrendingMovie;
@@ -22,12 +45,14 @@ export function MovieCard({ movie, index, active = false, source }: MovieCardPro
   const summary = movie.overview || "Stream the latest from JokaFlix.";
   const mediaType = isSeries ? "tv" : "movie";
   const category = source || (isSeries ? "Series" : "Movies");
+  const releaseDate = movie.release_date || movie.first_air_date;
+  const upcoming = !!releaseDate && new Date(`${releaseDate}T00:00:00`).getTime() > new Date().setHours(0, 0, 0, 0);
 
   return (
     <Link
       href={href}
       aria-label={`Open details for ${title}`}
-      className={`movie-card-link block ${active ? "is-mobile-active" : ""}`}
+      className={`movie-card-link block ${active ? "is-mobile-active" : ""} ${source === "Trending Movies" ? "is-ranked" : ""}`}
       onClick={() => {
         trackAnalyticsEvent({
           eventType: "movie_click",
@@ -48,14 +73,19 @@ export function MovieCard({ movie, index, active = false, source }: MovieCardPro
           />
         )}
         <span className="movie-card-shade" />
-        {typeof index === "number" && <span className="movie-card-count">{String(index + 1).padStart(2, "0")}</span>}
+        {upcoming && releaseDate && <ReleaseTimer date={releaseDate} />}
+        {source === "Trending Movies" && typeof index === "number" && (
+          <span className="movie-card-count">
+            {source === "Trending Movies" ? index + 1 : String(index + 1).padStart(2, "0")}
+          </span>
+        )}
         <div className="movie-card-body">
           <span className="movie-card-genre">{isSeries ? "Series" : "Movie"}{year ? ` · ${year}` : ""}</span>
           <h3>{title}</h3>
           <p>{summary}</p>
         </div>
         <span className="movie-card-play" aria-hidden="true">
-          <Play size={20} fill="currentColor" />
+          {upcoming ? <CalendarClock size={20} /> : <Play size={20} fill="currentColor" />}
         </span>
       </Card>
     </Link>
@@ -65,13 +95,14 @@ export function MovieCard({ movie, index, active = false, source }: MovieCardPro
 type MediaCardSkeletonProps = {
   index?: number;
   active?: boolean;
+  ranked?: boolean;
 };
 
-export function MediaCardSkeleton({ index, active = false }: MediaCardSkeletonProps) {
+export function MediaCardSkeleton({ index, active = false, ranked = false }: MediaCardSkeletonProps) {
   return (
     <div className={`movie-card-link block ${active ? "is-mobile-active" : ""}`} aria-hidden="true">
       <Card className="movie-card movie-card-skeleton group relative overflow-hidden border border-white/10 bg-neutral-950 py-0 shadow-2xl shadow-black/30">
-        {typeof index === "number" && <span className="movie-card-count">{String(index + 1).padStart(2, "0")}</span>}
+        {ranked && typeof index === "number" && <span className="movie-card-count">{String(index + 1).padStart(2, "0")}</span>}
         <span className="movie-card-shade" />
         <div className="movie-card-body">
           <span className="skeleton-token movie-card-skeleton-genre" />

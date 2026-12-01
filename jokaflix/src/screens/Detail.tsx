@@ -3,14 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, Play, Plus, Share2, Star, ThumbsUp, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, ChevronLeft, Copy, Play, Plus, Share2, Star, ThumbsUp, X } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../components/ui/dropdown-menu";
 import { useFetch } from "../api";
 import { MovieCard } from "../components/global/cards/MovieCard";
 import { SeriesCard } from "../components/global/cards/SeriesCard";
 import type { TrendingMovie } from "../../types";
 import { toast } from "sonner";
+import { ReleaseCountdown } from "../components/home/ReleaseCountdowns";
+import { Bell, BellRing } from "lucide-react";
 
 type DetailPageProps = {
   mediaType: "movie" | "tv";
@@ -38,6 +41,7 @@ type TmdbEpisode = {
   episode_number?: number;
   name?: string;
   still_path?: string | null;
+  vote_average?: number;
 };
 
 type TmdbCastMember = {
@@ -75,6 +79,15 @@ type TmdbDetails = {
 
 type TmdbSeasonDetails = {
   episodes?: TmdbEpisode[];
+};
+
+type EpisodeWatchProgress = {
+  media_type: string;
+  tmdb_id: string | number;
+  season?: number | null;
+  episode?: number | null;
+  progress_seconds?: number | string | null;
+  duration_seconds?: number | string | null;
 };
 
 type RatingTarget =
@@ -116,12 +129,16 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
   const [episodeRatings, setEpisodeRatings] = React.useState<Record<string, number>>({});
   const [episodeRatingComments, setEpisodeRatingComments] = React.useState<Record<string, string>>({});
   const [episodePublicRatings, setEpisodePublicRatings] = React.useState<Record<string, PublicRating>>({});
+  const [episodeWatchProgress, setEpisodeWatchProgress] = React.useState<EpisodeWatchProgress[]>([]);
   const [ratingTarget, setRatingTarget] = React.useState<RatingTarget | null>(null);
   const [ratingStep, setRatingStep] = React.useState<"review" | "thanks">("review");
   const [pendingRating, setPendingRating] = React.useState(0);
   const [hoverRating, setHoverRating] = React.useState(0);
   const [ratingComment, setRatingComment] = React.useState("");
   const [ratingSubmitting, setRatingSubmitting] = React.useState(false);
+  const [releaseReminder, setReleaseReminder] = React.useState(false);
+  const [reminderBusy, setReminderBusy] = React.useState(false);
+  const castAutoPausedRef = React.useRef(false);
   const isMovie = mediaType === "movie";
   const apiType = isMovie ? "movie" : "tv";
   const titleKey = isMovie ? "title" : "name";
@@ -141,6 +158,8 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
   const backdropUrl = backdrop ? `https://image.tmdb.org/t/p/original${backdrop}` : "";
   const posterUrl = poster ? `https://image.tmdb.org/t/p/w500${poster}` : "";
   const year = details?.[dateKey]?.slice(0, 4);
+  const releaseDate = details?.[dateKey];
+  const unreleased = !!releaseDate && new Date(`${releaseDate}T00:00:00`).getTime() > new Date().setHours(0, 0, 0, 0);
   const rating = details?.vote_average && details.vote_average > 0 ? details.vote_average.toFixed(1) : "NR";
   const runtimeLabel = isMovie
     ? details?.runtime
@@ -170,6 +189,49 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
   }, [id]);
 
   React.useEffect(() => {
+    let cancelled = false;
+    fetch("/api/me", { credentials: "include", cache: "no-store" })
+      .then((response) => response.json())
+      .then((data) => {
+        if (!cancelled) setEpisodeWatchProgress(Array.isArray(data?.continueWatching) ? data.continueWatching : []);
+      })
+      .catch(() => {
+        if (!cancelled) setEpisodeWatchProgress([]);
+      });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  React.useEffect(() => {
+    const strip = castStripRef.current;
+    if (!strip || cast.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const advance = () => {
+      if (castAutoPausedRef.current) return;
+      const card = strip.querySelector<HTMLElement>(".cast-card");
+      if (!card) return;
+      const styles = window.getComputedStyle(strip);
+      const gap = parseFloat(styles.columnGap || styles.gap) || 16;
+      const nextLeft = strip.scrollLeft + card.offsetWidth + gap;
+      const end = strip.scrollWidth - strip.clientWidth;
+      strip.scrollTo({ left: nextLeft >= end - 4 ? 0 : nextLeft, behavior: "smooth" });
+    };
+    const pause = () => { castAutoPausedRef.current = true; };
+    const resume = () => { castAutoPausedRef.current = false; };
+    strip.addEventListener("pointerenter", pause);
+    strip.addEventListener("pointerleave", resume);
+    strip.addEventListener("focusin", pause);
+    strip.addEventListener("focusout", resume);
+    const interval = window.setInterval(advance, 4200);
+    return () => {
+      window.clearInterval(interval);
+      strip.removeEventListener("pointerenter", pause);
+      strip.removeEventListener("pointerleave", resume);
+      strip.removeEventListener("focusin", pause);
+      strip.removeEventListener("focusout", resume);
+    };
+  }, [cast.length, id]);
+
+  React.useEffect(() => {
     if (!id) return;
     fetch(`/api/user/title?mediaType=${apiType}&tmdbId=${id}`, { credentials: "include", cache: "no-store" })
       .then((response) => response.json())
@@ -185,6 +247,26 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
         })
       );
   }, [apiType, id]);
+
+  React.useEffect(() => {
+    if (!unreleased || !id) { setReleaseReminder(false); return; }
+    fetch(`/api/user/release-reminders?mediaType=${apiType}&tmdbId=${id}`, { credentials: "include", cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => setReleaseReminder(!!result?.enabled)).catch(() => setReleaseReminder(false));
+  }, [apiType, id, unreleased]);
+
+  const toggleReleaseReminder = async () => {
+    if (!titleState.authenticated) { promptLogin(); return; }
+    setReminderBusy(true);
+    try {
+      const response = await fetch("/api/user/release-reminders", { method: releaseReminder ? "DELETE" : "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ mediaType: apiType, tmdbId: id, title, releaseDate, posterPath: details?.poster_path || null }) });
+      if (response.status === 401) { promptLogin(); return; }
+      if (!response.ok) throw new Error("Could not update release reminder");
+      setReleaseReminder(!releaseReminder);
+      toast.success(releaseReminder ? "Release reminder turned off" : "We’ll notify you when it releases");
+    } catch { toast.error("Could not update release reminder"); }
+    finally { setReminderBusy(false); }
+  };
 
   React.useEffect(() => {
     if (isMovie || !id || !activeSeasonNumber) return;
@@ -272,16 +354,14 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
     setRatingComment(titleState.ratingComment || "");
   };
 
-  const scrollCast = (direction: "left" | "right") => {
-    const strip = castStripRef.current;
-    if (!strip) return;
-
-    const firstCard = strip.querySelector<HTMLElement>(".cast-card");
-    const distance = firstCard ? firstCard.offsetWidth + 28 : strip.clientWidth * 0.82;
-    strip.scrollBy({
-      left: direction === "right" ? distance : -distance,
-      behavior: "smooth",
-    });
+  const episodeProgressPercent = (episodeNumber: number) => {
+    const history = episodeWatchProgress.find((item) =>
+      item.media_type === "tv" && String(item.tmdb_id) === String(id) &&
+      Number(item.season || 1) === activeSeasonNumber && Number(item.episode || 0) === episodeNumber
+    );
+    const progress = Math.max(0, Number(history?.progress_seconds || 0));
+    const duration = Math.max(0, Number(history?.duration_seconds || 0));
+    return duration > 0 ? Math.min(100, Math.max(0, (progress / duration) * 100)) : 0;
   };
 
   const openEpisodeRating = (episodeItem: TmdbEpisode, event: React.MouseEvent<HTMLButtonElement>) => {
@@ -458,7 +538,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
   }
 
   const activeEpisodes = activeSeasonDetails?.episodes || [];
-  const hasPrimaryRail = !isMovie ? seasons.length > 0 : similar.length > 0;
+  const hasPrimaryRail = !isMovie && seasons.length > 0;
 
   return (
     <main className="detail-page detail-cinema-page min-h-screen">
@@ -500,10 +580,13 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
           </div>
           <p>{details?.overview || "No overview is available for this title yet."}</p>
           <div className="detail-cinema-actions">
-            <Button onClick={play} className="detail-watch-action">
+            {unreleased ? <Button onClick={toggleReleaseReminder} disabled={reminderBusy} className="detail-watch-action">
+              {releaseReminder ? <BellRing className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
+              {reminderBusy ? "Saving…" : releaseReminder ? "Reminder set" : "Notify me on release"}
+            </Button> : <Button onClick={play} className="detail-watch-action">
               <Play className="h-6 w-6" fill="currentColor" />
               {isMovie ? "Play movie" : `Play S${activeSeasonNumber} E1`}
-            </Button>
+            </Button>}
             <button
               type="button"
               onClick={toggleWatchLater}
@@ -519,10 +602,11 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
             <button type="button" onClick={openTitleRating} className="detail-soft-action detail-rate-action" aria-label="Rate this title">
               <ThumbsUp className="h-5 w-5" fill={titleState.rating ? "currentColor" : "none"} />
             </button>
+            {unreleased && <ReleaseCountdown date={releaseDate} />}
           </div>
           {titleState.publicRating !== null && (
             <div className="jokaflix-public-rating">
-              <img src="/logo-sub.png" alt="" />
+              <img src="/jokaflix-mark.png" alt="" />
               <span>{titleState.publicRating.toFixed(1)}</span>
               <small>{titleState.ratingCount} ratings</small>
             </div>
@@ -531,22 +615,31 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
 
         {hasPrimaryRail && (
           <div className="detail-bottom-dock reveal-up">
-            {!isMovie && seasons.length > 0 && (
-              <div className="season-tab-row" role="tablist" aria-label="Seasons">
-                {seasons.slice(0, 8).map((season, index) => (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={index === activeSeason}
-                    key={season.id}
-                    className={index === activeSeason ? "is-active" : ""}
-                    onClick={() => setActiveSeason(index)}
-                  >
-                    {season.name}
+            {!isMovie && seasons.length > 0 && <div className="detail-episodes-heading">
+              <h2>Episodes</h2>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className="series-season-trigger" aria-label="Select season">
+                    <span>{activeSeasonData?.name || `Season ${activeSeasonNumber}`}</span>
+                    <ChevronDown aria-hidden="true" />
                   </button>
-                ))}
-              </div>
-            )}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={10} className="series-season-menu">
+                  <DropdownMenuLabel>Choose a season</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {seasons.map((season, index) => (
+                    <DropdownMenuItem
+                      key={season.id}
+                      className={index === activeSeason ? "is-current" : ""}
+                      onSelect={() => setActiveSeason(index)}
+                    >
+                      <span>{season.name}</span>
+                      {index === activeSeason && <Check aria-hidden="true" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>}
             <div className="detail-episode-strip">
               {!isMovie && seasons.length > 0
                 ? activeSeasonLoading
@@ -560,6 +653,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                         const episodeNumber = Number(episodeItem.episode_number || 1);
                         const ratingKey = `${activeSeasonNumber}-${episodeNumber}`;
                         const publicRating = episodePublicRatings[ratingKey];
+                        const episodeRating = publicRating?.average ?? episodeItem.vote_average;
                         return (
                           <article className="detail-episode-card" key={episodeItem.id || episodeItem.episode_number}>
                             <Link
@@ -575,13 +669,11 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                                 alt={episodeItem.name}
                               />
                               <span>{episodeItem.name || `Episode ${episodeNumber}`}</span>
-                              <small>Episode {episodeNumber}</small>
+                              <small className="episode-number-badge">Episode {episodeNumber}</small>
                             </Link>
-                            {publicRating?.average !== null && publicRating?.average !== undefined && (
+                            {episodeRating !== null && episodeRating !== undefined && episodeRating > 0 && (
                               <div className="episode-public-rating">
-                                <img src="/logo-sub.png" alt="" />
-                                <Star className="h-3.5 w-3.5" fill="currentColor" />
-                                <strong>{publicRating.average.toFixed(1)}</strong>
+                                <strong>{episodeRating.toFixed(1)} <Star className="h-3.5 w-3.5" fill="currentColor" /></strong>
                               </div>
                             )}
                             <button
@@ -592,6 +684,9 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                             >
                               <ThumbsUp className="h-4 w-4" fill={episodeRatings[ratingKey] ? "currentColor" : "none"} />
                             </button>
+                            <div className="episode-watch-progress" aria-label={`${Math.round(episodeProgressPercent(episodeNumber))}% watched`}>
+                              <span style={{ width: `${episodeProgressPercent(episodeNumber)}%` }} />
+                            </div>
                           </article>
                         );
                       })
@@ -600,6 +695,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                         const ratingKey = `${activeSeasonNumber}-${episodeNumber}`;
                         const fallbackEpisode = { episode_number: episodeNumber, name: `Episode ${episodeNumber}`, still_path: null };
                         const publicRating = episodePublicRatings[ratingKey];
+                        const episodeRating = publicRating?.average;
                         return (
                           <article className="detail-episode-card" key={`${activeSeasonNumber}-${episodeNumber}`}>
                             <Link
@@ -607,14 +703,12 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                               className="detail-episode-card-link"
                             >
                               <img src={backdropUrl || posterUrl} alt="" />
-                              <span>Episode {episodeNumber}</span>
-                              <small>Season {activeSeasonNumber}</small>
+                              <span>{fallbackEpisode.name}</span>
+                              <small className="episode-number-badge">Episode {episodeNumber}</small>
                             </Link>
                             {publicRating?.average !== null && publicRating?.average !== undefined && (
                               <div className="episode-public-rating">
-                                <img src="/logo-sub.png" alt="" />
-                                <Star className="h-3.5 w-3.5" fill="currentColor" />
-                                <strong>{publicRating.average.toFixed(1)}</strong>
+                                <strong>{publicRating.average.toFixed(1)} <Star className="h-3.5 w-3.5" fill="currentColor" /></strong>
                               </div>
                             )}
                             <button
@@ -625,6 +719,9 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                             >
                               <ThumbsUp className="h-4 w-4" fill={episodeRatings[ratingKey] ? "currentColor" : "none"} />
                             </button>
+                            <div className="episode-watch-progress" aria-label={`${Math.round(episodeProgressPercent(episodeNumber))}% watched`}>
+                              <span style={{ width: `${episodeProgressPercent(episodeNumber)}%` }} />
+                            </div>
                           </article>
                         );
                       })
@@ -645,32 +742,17 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
 
       <section className="detail-cinema-more">
         {cast.length > 0 && (
-          <div className="detail-social-section">
+          <div className="detail-social-section detail-cast-panel">
             <div className="detail-section-heading">
               <div>
                 <p className="section-kicker">Cast</p>
                 <h2>People in this title</h2>
               </div>
-              <div className="cast-scroll-controls" aria-label="Cast navigation">
-                <button type="button" onClick={() => scrollCast("left")} aria-label="Scroll cast left">
-                  <ChevronLeft />
-                </button>
-                <button type="button" onClick={() => scrollCast("right")} aria-label="Scroll cast right">
-                  <ChevronRight />
-                </button>
-              </div>
             </div>
-            <div className="cast-strip" ref={castStripRef}>
+            <div className="cast-strip" ref={castStripRef} aria-label="Cast carousel">
               {cast.map((actor) => (
                 <Link className="cast-card" href={`/actors/${actor.id}`} key={actor.id} aria-label={`View movies acted by ${actor.name}`}>
-                  <img
-                    src={
-                      actor.profile_path
-                        ? `https://image.tmdb.org/t/p/w185${actor.profile_path}`
-                        : `https://ui-avatars.com/api/?name=${encodeURIComponent(actor.name)}`
-                    }
-                    alt={actor.name}
-                  />
+                  <img src={actor.profile_path ? `https://image.tmdb.org/t/p/w185${actor.profile_path}` : `https://ui-avatars.com/api/?name=${encodeURIComponent(actor.name)}`} alt={actor.name} />
                   <strong>{actor.name}</strong>
                   <span>{actor.character}</span>
                 </Link>
@@ -687,7 +769,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                 <h2>Trailers</h2>
               </div>
             </div>
-            <div className="trailer-grid">
+            <div className="trailer-grid" aria-label="Trailer carousel">
               {trailers.map((trailer) => (
                 <iframe
                   key={trailer.id}
@@ -705,13 +787,15 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
           <div className="detail-social-section">
             <div className="detail-section-heading">
               <div>
-                <p className="section-kicker">Keep browsing</p>
-                <h2>More like this</h2>
+                <p className="section-kicker">Picked for your next watch</p>
+                <h2>Keep the story going</h2>
               </div>
             </div>
-            <div className="detail-more-grid">
+            <div className="detail-more-grid detail-recommendation-rail">
               {similar.map((item: TrendingMovie) =>
-                isMovie ? <MovieCard key={item.id} movie={{ ...item, media_type: "movie" }} source="More Like This" /> : <SeriesCard key={item.id} movie={{ ...item, media_type: "tv" }} source="More Like This" />
+                <div className="detail-recommendation-card" key={item.id}>
+                  {isMovie ? <MovieCard movie={{ ...item, media_type: "movie" }} source="More Like This" /> : <SeriesCard movie={{ ...item, media_type: "tv" }} source="More Like This" />}
+                </div>
               )}
             </div>
           </div>
@@ -741,7 +825,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
             </div>
           ) : ratingStep === "thanks" ? (
             <div className="rating-thanks">
-              <img src="/logo-sub.png" alt="" />
+              <img src="/jokaflix-mark.png" alt="" />
               <CheckCircle2 className="rating-thanks-icon" />
               <strong>Thanks for sharing your taste.</strong>
               <span>Your rating helps shape JokaFlix recommendations.</span>
@@ -754,7 +838,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                   src={
                     ratingTarget?.kind === "episode" && ratingTarget.episode.still_path
                       ? `https://image.tmdb.org/t/p/w185${ratingTarget.episode.still_path}`
-                      : posterUrl || "/logo-sub.png"
+                      : posterUrl || "/jokaflix-mark.png"
                   }
                   alt=""
                 />

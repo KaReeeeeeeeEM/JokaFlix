@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Search, UsersRound } from "lucide-react";
+import { ArrowRight, Search, UsersRound } from "lucide-react";
 import { Skeleton } from "../components/ui/skeleton";
 
 type KnownForTitle = {
@@ -156,6 +156,7 @@ export default function ActorsPage() {
               <img src={actorImage(actor.profile_path)} alt={actor.name} />
               <span>{actor.name}</span>
               <small>{knownFor(actor)}</small>
+              <ArrowRight className="actor-card-arrow" aria-hidden="true" />
             </Link>
           ))}
           {actorsLoading &&

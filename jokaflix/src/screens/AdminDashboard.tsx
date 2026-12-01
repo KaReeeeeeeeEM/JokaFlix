@@ -53,7 +53,6 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Sparkles,
   Tags,
   Trash2,
   Trophy,
@@ -1177,7 +1176,7 @@ export function AdminSidenav({
       <aside className={`admin-console-sidenav ${collapsed ? "is-collapsed" : ""} ${mobileOpen ? "is-mobile-open" : ""}`}>
         <div className="admin-console-brand">
           <span>
-            <img src="/logo-sub.png" alt="JokaFlix" />
+            <img src="/jokaflix-mark.png" alt="JokaFlix" />
           </span>
           <div>
             <strong>JokaFlix</strong>
@@ -1269,7 +1268,7 @@ function OverviewPage({ data, loading }: { data: AnalyticsData | null; loading: 
           </ChartBox>
         </Panel>
 
-        <Panel title="Engagement Split" kicker="Audience" icon={Sparkles}>
+        <Panel title="Engagement Split" kicker="Audience" icon={Gauge}>
           <ChartBox>
             {hasEngagementSplit ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -2153,10 +2152,10 @@ function ReportsPage({ data }: { data: AnalyticsData | null }) {
             <StatCard label="Reports generated" value={formatNumber(reportHistory.length)} detail="stored export history" icon={FileText} />
             <StatCard label="PDF exports" value={formatNumber(pdfCount)} detail="branded documents" icon={Download} />
             <StatCard label="CSV exports" value={formatNumber(csvCount)} detail="raw analysis files" icon={ListOrdered} />
-            <StatCard label="Templates" value={formatNumber(reportTemplates.length)} detail="saved reusable layouts" icon={Sparkles} />
+            <StatCard label="Templates" value={formatNumber(reportTemplates.length)} detail="saved reusable layouts" icon={FileText} />
           </section>
           <section className="admin-console-grid">
-            <Panel title="AI Template Library" kicker="Reusable documents" icon={Sparkles} className="is-wide">
+            <Panel title="AI Template Library" kicker="Reusable documents" icon={BrainCircuit} className="is-wide">
               <div className="admin-console-template-library-head">
                 <div>
                   <strong>Reusable report documents</strong>
@@ -2175,7 +2174,7 @@ function ReportsPage({ data }: { data: AnalyticsData | null }) {
                 </div>
               ) : (
                 <div className="admin-console-empty-template-library">
-                  <Sparkles />
+                  <FileText />
                   <strong>No AI templates yet</strong>
                   <p>Create a reusable report template and it will appear here as a visual document card.</p>
                   <button type="button" className="admin-console-new-report" onClick={() => setModalOpen(true)}>
@@ -2283,7 +2282,7 @@ function ReportsPage({ data }: { data: AnalyticsData | null }) {
                       <textarea value={templatePrompt} onChange={(event) => setTemplatePrompt(event.target.value)} />
                     </label>
                     <button type="button" className="admin-console-template-save" onClick={() => void saveTemplate()} disabled={savingTemplate || !selectedSections.length}>
-                      <Sparkles />
+                      <FileText />
                       {savingTemplate ? "Creating template..." : "Create reusable AI template"}
                     </button>
                   </>
@@ -2677,7 +2676,7 @@ function CampaignPage({ data }: { data: AnalyticsData | null }) {
         className="is-wide"
         action={(
           <Button className="admin-refresh-button campaign-heading-action" type="button" onClick={() => setAiOpen(true)}>
-            <Sparkles /> Compose with AI
+            <BrainCircuit /> Compose with AI
           </Button>
         )}
       >
@@ -2767,7 +2766,7 @@ function CampaignPage({ data }: { data: AnalyticsData | null }) {
                 />
               </label>
               <Button className={`admin-refresh-button ${aiLoading ? "is-loading" : ""}`} type="button" onClick={composeWithAi} disabled={aiLoading}>
-                {aiLoading ? <span className="button-loading-spinner" aria-label="Composing" /> : <><Sparkles /> Generate message</>}
+                {aiLoading ? <span className="button-loading-spinner" aria-label="Composing" /> : <><Send /> Generate message</>}
               </Button>
               <div className="campaign-ai-result">
                 <div>
@@ -2810,7 +2809,7 @@ function CampaignPage({ data }: { data: AnalyticsData | null }) {
                   className="campaign-preview-hero"
                   style={campaignHeroImage ? { backgroundImage: `linear-gradient(90deg, rgba(0,0,0,0.94), rgba(0,0,0,0.62)), url("${campaignHeroImage}")` } : undefined}
                 >
-                  <img className="campaign-preview-brand" src="/logo-sub.png" alt="JokaFlix" />
+                  <img className="campaign-preview-brand" src="/jokaflix-mark.png" alt="JokaFlix" />
                   <h3>{subject}</h3>
                   <CampaignFormattedMessage text={body} />
                   <button type="button">{cta}</button>

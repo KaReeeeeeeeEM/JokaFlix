@@ -8,12 +8,11 @@ import { trackAnalyticsEvent } from "../../../lib/analytics-client";
 
 type MovieCardProps = {
   movie: TrendingMovie;
-  index?: number;
   active?: boolean;
   source?: string;
 };
 
-export function SeriesCard({ movie, index, active = false, source }: MovieCardProps) {
+export function SeriesCard({ movie, active = false, source }: MovieCardProps) {
   const poster = movie.backdrop_path || movie.poster_path;
   const title = movie.name || movie.title || "Untitled";
   const year = (movie.first_air_date || movie.release_date)?.slice(0, 4);
@@ -45,7 +44,6 @@ export function SeriesCard({ movie, index, active = false, source }: MovieCardPr
           />
         )}
         <span className="movie-card-shade" />
-        {typeof index === "number" && <span className="movie-card-count">{String(index + 1).padStart(2, "0")}</span>}
         <div className="movie-card-body">
           <span className="movie-card-genre">Series{year ? ` · ${year}` : ""}</span>
           <h3>{title}</h3>

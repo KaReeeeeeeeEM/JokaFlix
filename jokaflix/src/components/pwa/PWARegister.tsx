@@ -4,7 +4,16 @@ import * as React from "react";
 
 export default function PWARegister() {
   React.useEffect(() => {
-    if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
+    if (!("serviceWorker" in navigator)) return;
+
+    if (process.env.NODE_ENV !== "production") {
+      // A previously installed production worker can serve stale CSS/JS while
+      // developing locally. Keep dev sessions on fresh assets.
+      void navigator.serviceWorker.getRegistrations().then((registrations) => {
+        registrations.forEach((registration) => void registration.unregister());
+      });
+      return;
+    }
 
     const register = async () => {
       try {

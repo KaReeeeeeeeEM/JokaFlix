@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { useFetch } from "../../../api";
 import type { TrendingMovie } from "../../../../types";
 
-const idleDelayMs = 22000;
+const idleDelayMs = 10 * 60 * 1000;
 const pointerJitterThreshold = 12;
 
 function backdropUrl(item: TrendingMovie) {

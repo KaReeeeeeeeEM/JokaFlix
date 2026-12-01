@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const siteConfig = {
   name: "JokaFlix",
-  url: process.env.NEXT_PUBLIC_APP_URL || "https://jokaflix.vercel.app",
+  url: process.env.NEXT_PUBLIC_APP_URL || "https://joka-flix.vercel.app",
   description:
     "Discover trending movies, popular series, actor filmographies, genres, trailers, ratings, and watch-later picks on JokaFlix.",
   keywords: [
@@ -16,7 +16,7 @@ export const siteConfig = {
     "popular series",
     "actor filmography",
   ],
-  defaultImage: "/logo-sub.png",
+  defaultImage: "/jokaflix-mark.png",
   themeColor: "#e50914",
 };
 

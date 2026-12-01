@@ -10,9 +10,10 @@ import TVShows from '../components/global/tv-shows/TVShows';
 import PersonalizedRecommendations from '../components/global/recommendations/PersonalizedRecommendations';
 import ContinueWatchingRail, { type ContinueWatchingItem } from '../components/profile/ContinueWatchingRail';
 import { authClient } from '../lib/auth-client';
+import TonightPicks from '../components/home/TonightPicks';
+import ReleaseCountdowns from '../components/home/ReleaseCountdowns';
 
 export default function Home() {
-  // const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://jokaflix.vercel.app'
   // const bottyApiUrl = `${baseUrl}/api`
   const session = authClient.useSession();
   const [continueWatching, setContinueWatching] = React.useState<ContinueWatchingItem[]>([]);
@@ -49,6 +50,8 @@ export default function Home() {
       <div className='app-ambient pointer-events-none fixed inset-0 z-0' />
       <div className='relative z-10'>
         <Hero />
+        <TonightPicks />
+        <ReleaseCountdowns />
         {session.data?.user && (
           <section className="profile-section home-continue-section reveal-up">
             <div className="profile-section-title">

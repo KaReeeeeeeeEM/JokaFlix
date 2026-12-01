@@ -20,10 +20,9 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.png", sizes: "500x500", type: "image/png" },
-      { url: "/logo-sub.png", sizes: "500x500", type: "image/png" },
+      { url: "/jokaflix-mark.png", sizes: "1254x1254", type: "image/png" },
     ],
-    apple: [{ url: "/logo-sub.png", sizes: "500x500", type: "image/png" }],
+    apple: [{ url: "/jokaflix-mark.png", sizes: "1254x1254", type: "image/png" }],
   },
 };
 

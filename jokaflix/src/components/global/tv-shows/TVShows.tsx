@@ -18,8 +18,9 @@ export default function TVShows() {
   const [allShows, setAllShows] = React.useState<TrendingMovie[]>([]);
   const [hasMore, setHasMore] = React.useState(true);
   const [isFetchingNext, setIsFetchingNext] = React.useState(false);
-  const [activePreview, setActivePreview] = React.useState(0);
+  const [activePreview, setActivePreview] = React.useState<number | null>(null);
   const stripRef = React.useRef<HTMLDivElement>(null);
+  const stripInteractedRef = React.useRef(false);
 
   // Fetch TV shows for the current page
   const { data, loading } = useFetch<{ results: TrendingMovie[] }>(
@@ -78,7 +79,7 @@ export default function TVShows() {
 
   const handleStripScroll = React.useCallback(() => {
     const strip = stripRef.current;
-    if (!strip || window.innerWidth >= 1024) return;
+    if (!strip || window.innerWidth >= 1024 || !stripInteractedRef.current) return;
 
     const stripCenter = strip.getBoundingClientRect().left + strip.clientWidth / 2;
     const cards = Array.from(strip.querySelectorAll<HTMLElement>(".movie-card-link"));
@@ -144,14 +145,20 @@ export default function TVShows() {
           </DrawerContent>
         </Drawer>
       </div>
-      <div className="movie-strip" ref={stripRef} onScroll={handleStripScroll}>
+      <div
+        className="movie-strip"
+        ref={stripRef}
+        onPointerDown={() => { stripInteractedRef.current = true; }}
+        onTouchStart={() => { stripInteractedRef.current = true; }}
+        onScroll={handleStripScroll}
+      >
         {initialLoading
           ? Array.from({ length: 5 }).map((_, i) => (
-              <MediaCardSkeleton key={i} index={i} active={i === activePreview} />
+              <MediaCardSkeleton key={i} active={i === activePreview} />
             ))
           : shows
               .slice(0, 5)
-              .map((show, index) => <SeriesCard key={show.id} movie={show} index={index} active={index === activePreview} source="Popular Series" />)}
+              .map((show, index) => <SeriesCard key={show.id} movie={show} active={index === activePreview} source="Popular Series" />)}
       </div>
     </section>
   );

@@ -4,12 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getCountryDataList } from "countries-list";
-import { Check, CheckCircle2, ChevronDown, ChevronLeft, Eye, EyeOff, KeyRound, Loader2, LogIn, UserPlus, X } from "lucide-react";
+import { Bookmark, Check, CheckCircle2, ChevronDown, ChevronLeft, Clapperboard, Eye, EyeOff, Heart, KeyRound, Loader2, LogIn, Play, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
 import { authClient } from "../../lib/auth-client";
 import { notifyAuthChanged } from "../../lib/auth-events";
 import { authSlides } from "./auth-slides";
+import BrandMark from "../brand/BrandMark";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -413,6 +414,10 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
     <main className="auth-page">
       <section className="auth-page-shell reveal-up">
         <div className={`auth-form-panel ${isSignUp ? "is-signup" : "is-signin"}`}>
+          <Link className="auth-page-brand" href="/" aria-label="JokaFlix home">
+            <BrandMark size={48} priority />
+            <span>JokaFlix</span>
+          </Link>
           <div className="auth-copy">
             <p>{isSignUp ? "Start your account" : "Welcome back"}</p>
             <h1>{isSignUp ? "Create account" : "Sign in"}</h1>
@@ -553,6 +558,16 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
               <img src={slide.poster} alt="" className="auth-floating-poster" />
             </article>
           ))}
+          <div className="auth-carousel-copy">
+            <p className="auth-carousel-kicker"><Clapperboard /> Made for movie nights</p>
+            <h2>Your next story starts here.</h2>
+            <p>One account keeps every title, rating, and unfinished episode ready whenever you return.</p>
+            <div className="auth-feature-list" aria-label="Account features">
+              <span><Play /> Continue watching</span>
+              <span><Bookmark /> Build your list</span>
+              <span><Heart /> Personal picks</span>
+            </div>
+          </div>
           <div className="auth-carousel-dots">
             {authSlides.map((slide, index) => (
               <button type="button" aria-label={`Show carousel image ${index + 1}`} className={index === activeSlide ? "is-active" : ""} key={slide.image} onClick={() => setActiveSlide(index)} />
