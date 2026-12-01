@@ -237,7 +237,7 @@ export function GenreDetailPage() {
             activeTab === "movies" ? (
               <MovieCard key={`${activeTab}-${item.id}`} movie={item} index={index} source={`${genreName} Movies`} />
             ) : (
-              <SeriesCard key={`${activeTab}-${item.id}`} movie={item} index={index} source={`${genreName} Series`} />
+              <SeriesCard key={`${activeTab}-${item.id}`} movie={item} source={`${genreName} Series`} />
             )
           )}
           {loading &&

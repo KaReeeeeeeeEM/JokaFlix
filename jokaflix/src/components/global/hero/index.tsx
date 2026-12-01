@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useFetch } from "../../../api"
 import type { TrendingMovie } from "../../../../types"
-import { Play } from "lucide-react"
+import { Clock3, Plus, Play, Star } from "lucide-react"
 import Link from "next/link"
 
 const imageUrl = (path?: string) =>
@@ -11,6 +11,19 @@ const imageUrl = (path?: string) =>
 
 const thumbUrl = (path?: string) =>
   path ? `https://image.tmdb.org/t/p/w342${path}` : ""
+
+const genreNames: Record<number, string> = {
+  12: "Adventure",
+  14: "Fantasy",
+  16: "Animation",
+  18: "Drama",
+  27: "Horror",
+  28: "Action",
+  35: "Comedy",
+  53: "Thriller",
+  80: "Crime",
+  878: "Sci-Fi",
+}
 
 export function Hero() {
   const [activeIndex, setActiveIndex] = React.useState(0)
@@ -47,6 +60,8 @@ export function Hero() {
     ? new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(releaseDate))
     : "Now"
   const year = releaseDate?.slice(0, 4) || "Streaming"
+  const genres = activeMovie?.genre_ids?.map((id) => genreNames[id]).filter(Boolean).slice(0, 3) || []
+  const score = activeMovie?.vote_average ? activeMovie.vote_average.toFixed(1) : "New"
 
   React.useEffect(() => {
     if (!activeImage) return
@@ -102,19 +117,24 @@ export function Hero() {
           />
           <div className="cinema-home-shade" />
           <div className="cinema-home-copy" key={`copy-${activeMovie.id}`}>
-            <div className="cinema-home-meta-line">
-              <span>{releaseLabel}</span>
-              <span>movie, streaming</span>
+            <div className="cinema-home-genres">
+              {(genres.length ? genres : ["Featured", "Streaming"]).map((genre) => <span key={genre}>{genre}</span>)}
             </div>
             <h1>{title}</h1>
-            <p>{year} · {activeMovie?.overview || "Stream the latest picks on JokaFlix."}</p>
+            <p>{activeMovie?.overview || "Stream the latest picks on JokaFlix."}</p>
+            <div className="cinema-home-facts" aria-label="Title information">
+              <span className="cinema-rating"><Star size={14} fill="currentColor" /> {score}</span>
+              <span>{year}</span>
+              <span><Clock3 size={15} /> {releaseLabel}</span>
+              <span className="cinema-quality">4K</span>
+            </div>
             <div className="cinema-home-actions">
               <Link href={`/movie/${activeMovie?.id}`} className="cinema-primary-action">
                 <Play size={16} fill="currentColor" />
-                Watch now
+                Play Now
               </Link>
               <Link href={`/movie/${activeMovie?.id}`} className="cinema-secondary-action">
-                Details
+                <Plus size={17} /> Watchlist
               </Link>
             </div>
           </div>
@@ -129,7 +149,7 @@ export function Hero() {
                 aria-label={`Show ${movie.title || movie.name}`}
                 style={{ "--thumb-index": index } as React.CSSProperties}
               >
-                <img src={thumbUrl(movie.poster_path || movie.backdrop_path)} alt="" />
+                <img src={thumbUrl(movie.backdrop_path || movie.poster_path)} alt="" />
               </button>
             ))}
             <span className="cinema-thumb-progress" />

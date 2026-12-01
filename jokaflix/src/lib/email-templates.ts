@@ -13,7 +13,7 @@ const posterImages = [
 ];
 
 function appAssetUrl(path: string) {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "https://jokaflix.com").replace(/\/$/, "");
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "https://joka-flix.vercel.app").replace(/\/$/, "");
   return `${siteUrl}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
@@ -44,7 +44,7 @@ function commercialEmailLayout({
   ctaLabel?: string;
   code: string;
 }) {
-  const logoUrl = appAssetUrl("/logo-sub.png");
+  const logoUrl = appAssetUrl("/jokaflix-mark.png");
 
   return `
     <!doctype html>

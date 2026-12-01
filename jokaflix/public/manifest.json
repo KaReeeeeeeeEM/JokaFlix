@@ -11,14 +11,14 @@
   "categories": ["entertainment", "movies"],
   "icons": [
     {
-      "src": "/logo-sub.png",
-      "sizes": "500x500",
+      "src": "/jokaflix-mark.png",
+      "sizes": "1254x1254",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/favicon.png",
-      "sizes": "500x500",
+      "src": "/jokaflix-mark.png",
+      "sizes": "1254x1254",
       "type": "image/png",
       "purpose": "any"
     }
@@ -28,13 +28,13 @@
       "name": "Movies",
       "short_name": "Movies",
       "url": "/movies",
-      "icons": [{ "src": "/favicon.png", "sizes": "500x500", "type": "image/png" }]
+      "icons": [{ "src": "/jokaflix-mark.png", "sizes": "1254x1254", "type": "image/png" }]
     },
     {
       "name": "Series",
       "short_name": "Series",
       "url": "/series",
-      "icons": [{ "src": "/favicon.png", "sizes": "500x500", "type": "image/png" }]
+      "icons": [{ "src": "/jokaflix-mark.png", "sizes": "1254x1254", "type": "image/png" }]
     }
   ]
 }

@@ -77,8 +77,8 @@ function formatCampaignBody(value: string) {
 }
 
 function campaignEmailTemplate({ subject, body, cta, posters }: { subject: string; body: string; cta: string; posters: ReturnType<typeof sanitizePosters> }) {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "https://jokaflix.com").replace(/\/$/, "");
-  const logoUrl = `${siteUrl}/logo-sub.png`;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "https://joka-flix.vercel.app").replace(/\/$/, "");
+  const logoUrl = `${siteUrl}/jokaflix-mark.png`;
   const posterCards = posters.length ? posters : [{ title: "Trending picks", type: "JokaFlix", clicks: 0, imageUrl: "" }];
   const heroImage = posterCards.find((poster) => poster.imageUrl)?.imageUrl || fallbackCampaignBackdrop;
 

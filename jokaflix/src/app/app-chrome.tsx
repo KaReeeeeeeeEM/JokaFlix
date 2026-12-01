@@ -18,7 +18,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const isAuthFlowRoute = ["/signin", "/signup", "/verify-email", "/forgot-password"].some(
     (route) => pathname === route || pathname.startsWith(`${route}/`)
   );
-  const showPublicChrome = !isPlayerRoute && !isAdminRoute;
+  const showPublicChrome = !isPlayerRoute && !isAdminRoute && !isAuthFlowRoute;
 
   return (
     <>
@@ -29,7 +29,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
         {!isAuthFlowRoute && !isAdminRoute && <LoginNudge />}
         {showPublicChrome && <Header />}
         {showPublicChrome && <SearchDrawer />}
-        {showPublicChrome && !isAuthFlowRoute && <IdleScreensaver />}
+        {showPublicChrome && <IdleScreensaver />}
       </Suspense>
       <Toaster richColors position="top-center" toastOptions={{ className: "jokaflix-toast" }} />
       <Suspense fallback={null}>{children}</Suspense>
