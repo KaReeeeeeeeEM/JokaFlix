@@ -18,17 +18,30 @@ export default function PushNotificationSettings() {
   const [testing, setTesting] = React.useState(false);
 
   React.useEffect(() => {
+    let active = true;
     Promise.all([fetch("/api/push/config", { cache: "no-store" }).then((r) => r.json()), fetch("/api/push/preferences", { credentials: "include", cache: "no-store" }).then((r) => r.ok ? r.json() : null)])
-      .then(([configResponse, prefs]) => {
+      .then(async ([configResponse, prefs]) => {
         if (configResponse?.ready) setConfig(configResponse.config);
-        if (prefs) { setEnabled(Boolean(prefs.subscribed)); setReleases(prefs.releases_enabled !== false); setHolidays(prefs.holidays_enabled !== false); setReleaseEmails(prefs.release_emails_enabled === true); }
-      }).catch(() => undefined);
+        if (prefs) { setReleases(prefs.releases_enabled !== false); setHolidays(prefs.holidays_enabled !== false); setReleaseEmails(prefs.release_emails_enabled === true); }
+        const token = typeof window !== "undefined" ? localStorage.getItem("jokaflix-push-token") : null;
+        if (!token || !configResponse?.ready || !("Notification" in window) || Notification.permission !== "granted") {
+          if (active) setEnabled(false);
+          return;
+        }
+        const response = await fetch("/api/push/subscriptions", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, check: true }) });
+        const status = response.ok ? await response.json() : null;
+        if (active) setEnabled(status?.subscribed === true);
+      }).catch(() => { if (active) setEnabled(false); });
+    return () => { active = false; };
   }, []);
 
   const savePrefs = async (nextReleases = releases, nextHolidays = holidays, nextEmails = releaseEmails) => {
-    setReleases(nextReleases); setHolidays(nextHolidays); setReleaseEmails(nextEmails);
-    const response = await fetch("/api/push/preferences", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ releasesEnabled: nextReleases, holidaysEnabled: nextHolidays, releaseEmailsEnabled: nextEmails }) });
-    if (!response.ok) toast.error("Sign in to save notification preferences");
+    try {
+      const response = await fetch("/api/push/preferences", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ releasesEnabled: nextReleases, holidaysEnabled: nextHolidays, releaseEmailsEnabled: nextEmails }) });
+      if (!response.ok) throw new Error(response.status === 401 ? "Sign in to save notification preferences" : "Could not save notification preferences");
+      setReleases(nextReleases); setHolidays(nextHolidays); setReleaseEmails(nextEmails);
+      toast.success("Notification preferences saved");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save notification preferences"); }
   };
 
   const enable = async () => {
@@ -72,8 +85,11 @@ export default function PushNotificationSettings() {
           }
         } catch { /* The server subscription is still removed below. */ }
       }
-      await fetch("/api/push/subscriptions", { method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      const response = await fetch("/api/push/subscriptions", { method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      if (!response.ok) throw new Error("Could not disable notifications on this device. Please try again.");
       localStorage.removeItem("jokaflix-push-token"); setEnabled(false); toast.success("Push alerts disabled on this device");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not disable notifications");
     } finally { setBusy(false); }
   };
 
@@ -96,7 +112,7 @@ export default function PushNotificationSettings() {
     <div className="notification-preference-row"><span><CalendarDays /> Holiday movie picks</span><button type="button" role="switch" aria-checked={holidays} className={`notification-switch ${holidays ? "is-on" : ""}`} onClick={() => void savePrefs(releases, !holidays)} /></div>
     <div className="notification-preference-row"><span><Clapperboard /> Monthly release email</span><button type="button" role="switch" aria-checked={releaseEmails} className={`notification-switch ${releaseEmails ? "is-on" : ""}`} onClick={() => void savePrefs(releases, holidays, !releaseEmails)} /></div>
     <Button className="auth-primary-button" onClick={() => void (enabled ? disable() : enable())} disabled={busy}>{busy ? <><DashRing className="button-dash-ring" /> Updating alerts…</> : enabled ? "Disable push on this device" : "Enable push notifications"}</Button>
-    <div className="push-demo-invite"><span>Not sure what push notifications look like?</span><Button variant="ghost" className="push-demo-button" onClick={() => void tryDemo()} disabled={testing || !enabled}>{testing ? <><DashRing className="button-dash-ring" /> Sending…</> : <><FlaskConical /> Try a preview</>}</Button></div>
+    <div className="push-demo-invite"><span>Not sure what push notifications look like?</span><Button variant="ghost" className="push-demo-button" onClick={() => void tryDemo()} disabled={testing || busy || !enabled}>{testing ? <><DashRing className="button-dash-ring" /> Sending…</> : <><FlaskConical /> Try a preview</>}</Button></div>
     {!config && <small className="notification-config-hint">Firebase keys are required to activate web push in this environment.</small>}
   </section>;
 }

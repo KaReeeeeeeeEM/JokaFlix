@@ -3,8 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronLeft, ListVideo, SkipForward, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ListVideo, LoaderCircle, Menu, SkipForward, X } from "lucide-react";
 import { useFetch } from "../../../api";
+import { Button } from "../../ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -131,8 +132,10 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
   const [storedResumeSeconds, setStoredResumeSeconds] = React.useState(0);
   const [isResumeLookupPending, setIsResumeLookupPending] = React.useState(false);
   const [isEpisodeDrawerOpen, setIsEpisodeDrawerOpen] = React.useState(false);
-  const [areMobileControlsOpen, setAreMobileControlsOpen] = React.useState(false);
+  const [arePlayerControlsVisible, setArePlayerControlsVisible] = React.useState(false);
+  const [playerPortalElement, setPlayerPortalElement] = React.useState<HTMLElement | null>(null);
   const [drawerSeason, setDrawerSeason] = React.useState("1");
+  const controlsHideTimer = React.useRef<number | null>(null);
   const type = category === "tv-show" ? "tv" : "movie";
   const titleKey = type === "tv" ? "name" : "title";
   const resumeSeconds = queryResumeSeconds || storedResumeSeconds;
@@ -313,73 +316,109 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
 
   React.useEffect(() => {
     setIsEpisodeDrawerOpen(false);
-    setAreMobileControlsOpen(false);
   }, [selectedPlayer]);
 
   React.useEffect(() => {
     if (!isEpisodeDrawerOpen) setDrawerSeason(activeSeason);
   }, [activeSeason, isEpisodeDrawerOpen]);
 
+  const revealPlayerControls = React.useCallback(() => {
+    setArePlayerControlsVisible(true);
+    if (controlsHideTimer.current !== null) window.clearTimeout(controlsHideTimer.current);
+    controlsHideTimer.current = window.setTimeout(() => {
+      setArePlayerControlsVisible(false);
+      controlsHideTimer.current = null;
+    }, 2200);
+  }, []);
+
+  const hidePlayerControls = React.useCallback(() => {
+    if (controlsHideTimer.current !== null) window.clearTimeout(controlsHideTimer.current);
+    controlsHideTimer.current = null;
+    setArePlayerControlsVisible(false);
+  }, []);
+
+  React.useEffect(() => () => {
+    if (controlsHideTimer.current !== null) window.clearTimeout(controlsHideTimer.current);
+  }, []);
+
   return (
-    <main className="player-page">
-      <header className="player-topbar">
-        <Link href={type === "tv" ? `/series/${tmdbId}` : `/movie/${tmdbId}`} className="player-action" aria-label="Back to details">
-          <ChevronLeft className="h-5 w-5" />
-        </Link>
+    <main
+      className="player-page"
+      data-controls-visible={arePlayerControlsVisible}
+      onPointerEnter={revealPlayerControls}
+      onPointerMove={revealPlayerControls}
+      onPointerLeave={hidePlayerControls}
+      onFocusCapture={revealPlayerControls}
+      ref={setPlayerPortalElement}
+    >
+      <header className="player-topbar rounded-xl border border-border bg-background/80 p-2 shadow-md backdrop-blur-md">
+        <Button asChild variant="secondary" size="icon" className="player-action">
+          <Link href={type === "tv" ? `/series/${tmdbId}` : `/movie/${tmdbId}`} aria-label="Back to details">
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
+        </Button>
         <div>
           <p className="section-kicker">Now playing</p>
           <h1>{details?.[titleKey] ? `${details[titleKey]}${type === "tv" ? ` - S${activeSeason}E${activeEpisode}` : ""}` : title}</h1>
         </div>
-        <nav className="player-server-switcher" aria-label="Playback source">
-          {(["gibox", "2embed"] as const).map((player, index) => (
-            <Link
-              key={player}
-              href={buildPlayerPath({ tmdbId, type, player, season: activeSeason, episode: activeEpisode })}
-              className={selectedPlayer === player ? "is-active" : ""}
-              aria-current={selectedPlayer === player ? "page" : undefined}
-            >
-              TV {index + 1}
-            </Link>
-          ))}
-        </nav>
-        <button
-          type="button"
-          className="player-action player-mobile-controls-toggle"
-          onClick={() => setAreMobileControlsOpen((current) => !current)}
-          aria-expanded={areMobileControlsOpen}
-          aria-controls="player-mobile-controls"
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          Controls
-        </button>
-        <div id="player-mobile-controls" className={`player-topbar-actions ${areMobileControlsOpen ? "is-open" : ""}`}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" className="player-source-trigger" aria-label={`Playback source: TV ${selectedPlayer === "gibox" ? 1 : 2}`}>
+              TV {selectedPlayer === "gibox" ? 1 : 2}
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="z-[120] w-56 max-w-[calc(100vw-1.5rem)]" portalContainer={playerPortalElement}>
+            {(["gibox", "2embed"] as const).map((player, index) => (
+              <DropdownMenuItem key={player} asChild>
+                <Link
+                  href={buildPlayerPath({ tmdbId, type, player, season: activeSeason, episode: activeEpisode })}
+                  className="flex w-full items-center justify-between gap-4"
+                  aria-current={selectedPlayer === player ? "page" : undefined}
+                >
+                  <span className="flex flex-col gap-0.5"><strong>TV {index + 1}</strong><small className="text-muted-foreground">{player === "gibox" ? "Primary player" : "Alternate player"}</small></span>
+                  {selectedPlayer === player ? <Check className="h-4 w-4" /> : null}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {showEpisodeDrawer && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="player-action player-episodes-menu-button"
+            onClick={() => {
+              setDrawerSeason(activeSeason);
+              setIsEpisodeDrawerOpen(true);
+            }}
+            aria-label="Open episodes"
+            aria-haspopup="dialog"
+            aria-expanded={isEpisodeDrawerOpen}
+            aria-controls="player-episodes-drawer"
+            title="Episodes"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+        )}
+        <div id="player-mobile-controls" className="player-topbar-actions">
           {nextEpisodeHref && (
-            <Link href={nextEpisodeHref} className="player-action player-next-episode" aria-label="Play next episode">
-              <SkipForward className="h-4 w-4" />
-              Play next
-            </Link>
-          )}
-          {showEpisodeDrawer && (
-            <button
-              type="button"
-              className="player-action player-episodes-toggle"
-              onClick={() => {
-                setDrawerSeason(activeSeason);
-                setIsEpisodeDrawerOpen(true);
-              }}
-              aria-expanded={isEpisodeDrawerOpen}
-              aria-controls="player-episodes-drawer"
-            >
-              <ListVideo className="h-4 w-4" />
-              Episodes
-            </button>
+            <Button asChild variant="outline" className="player-action player-next-episode">
+              <Link href={nextEpisodeHref} aria-label="Play next episode">
+                <SkipForward className="h-4 w-4" />
+                Play next
+              </Link>
+            </Button>
           )}
         </div>
       </header>
 
       <section className="player-frame-shell">
         {isResumeLookupPending ? (
-          <div className="player-frame-loading">Preparing playback...</div>
+          <div className="player-frame-loading" role="status" aria-label="Preparing playback">
+            <LoaderCircle className="h-9 w-9 animate-spin text-primary" aria-hidden="true" />
+          </div>
         ) : (
           <iframe
             title={title}
@@ -391,6 +430,8 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
             allowFullScreen
             frameBorder={0}
             className="player-frame"
+            onPointerEnter={revealPlayerControls}
+            onPointerMove={revealPlayerControls}
           />
         )}
       </section>
@@ -432,7 +473,7 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
                     <ChevronDown className="h-4 w-4" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="player-season-menu" style={{ zIndex: 140 }}>
+                <DropdownMenuContent align="start" className="player-season-menu" portalContainer={playerPortalElement}>
                   {seasons.map((seasonItem) => {
                     const seasonNumber = Number(seasonItem.season_number);
                     const isActiveSeason = seasonNumber === Number(drawerSeason);
@@ -461,30 +502,37 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
           <div className="player-episode-strip">
             {seasonLoading
               ? Array.from({ length: 8 }).map((_, index) => (
-                  <div className="player-episode-card is-loading" key={index} />
+                  <div className="player-detail-episode-skeleton player-episode-card is-loading" key={index} />
                 ))
               : episodes.length
                 ? episodes.map((episodeItem) => {
                     const episodeNumber = Number(episodeItem.episode_number || 1);
                     const isActive = Number(drawerSeason) === Number(activeSeason) && episodeNumber === Number(activeEpisode);
                     return (
-                      <Link
-                        href={buildPlayerPath({ tmdbId, type, player: selectedPlayer, season: drawerSeason, episode: episodeNumber })}
-                        className={`player-episode-card ${isActive ? "is-active" : ""}`}
-                        aria-current={isActive ? "true" : undefined}
-                        onClick={() => setIsEpisodeDrawerOpen(false)}
-                        tabIndex={isEpisodeDrawerOpen ? 0 : -1}
-                        key={episodeItem.id || episodeNumber}
-                      >
-                        {episodeItem.still_path ? (
-                          <img src={`https://image.tmdb.org/t/p/w500${episodeItem.still_path}`} alt="" />
-                        ) : (
-                          <div className="player-episode-fallback" />
-                        )}
-                        <span>Episode {episodeNumber}</span>
-                        <strong>{episodeItem.name || `Episode ${episodeNumber}`}</strong>
-                        {episodeItem.runtime ? <small>{episodeItem.runtime} min</small> : null}
-                      </Link>
+                      <article className={`player-detail-episode-card detail-episode-card ${isActive ? "is-active" : ""}`} key={episodeItem.id || episodeNumber}>
+                        <Link
+                          href={buildPlayerPath({ tmdbId, type, player: selectedPlayer, season: drawerSeason, episode: episodeNumber })}
+                          className="detail-episode-card-link movie-card-link is-ranked"
+                          aria-current={isActive ? "true" : undefined}
+                          onClick={() => setIsEpisodeDrawerOpen(false)}
+                          tabIndex={isEpisodeDrawerOpen ? 0 : -1}
+                        >
+                          <div className="movie-card detail-episode-art">
+                            {episodeItem.still_path ? (
+                              <img src={`https://image.tmdb.org/t/p/w780${episodeItem.still_path}`} alt={episodeItem.name || `Episode ${episodeNumber}`} className="movie-card-cover" />
+                            ) : (
+                              <div className="movie-card-cover player-episode-fallback" aria-hidden="true" />
+                            )}
+                            <span className="movie-card-shade" aria-hidden="true" />
+                            <span className="movie-card-count" aria-hidden="true">{episodeNumber}</span>
+                            <div className="movie-card-body">
+                              <span className="movie-card-genre">Episode · {episodeNumber}</span>
+                              <h3>{episodeItem.name || `Episode ${episodeNumber}`}</h3>
+                            </div>
+                            {isActive ? <span className="player-episode-playing-badge">Playing</span> : null}
+                          </div>
+                        </Link>
+                      </article>
                     );
                   })
                 : (

@@ -10,6 +10,7 @@ import { Bookmark, CalendarRange, Film, Grid3X3, Home, LogOut, QrCode, Search, S
 import { authClient } from "../../lib/auth-client";
 import { AUTH_CHANGED_EVENT, notifyAuthChanged, type AuthChangeDetail } from "../../lib/auth-events";
 import HolidayCountdown from "../global/HolidayCountdown";
+import { ThemeToggle } from "../global/header/theme-toggle";
 import { toast } from "react-hot-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { DashRing } from "../ui/dash-ring";
@@ -257,6 +258,7 @@ export default function Header() {
           <Button variant="ghost" size="icon" onClick={handleSearch} className="header-icon-button" aria-label="Search" title="Search">
             <Search />
           </Button>
+          <ThemeToggle />
           <Button asChild variant="ghost" className="header-watchlist-button hidden xl:inline-flex">
             <Link href={session.data?.user ? "/profile" : `/signin?next=${encodeURIComponent(pathname)}`}>
               <Bookmark /> My List
@@ -302,7 +304,6 @@ export default function Header() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
             </svg>
           </Button> */}
-          {/* <ThemeToggle /> */}
         </div>
       </header>
       <Dialog open={qrOpen} onOpenChange={setQROpen}>
