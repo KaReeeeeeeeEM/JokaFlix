@@ -17682,5 +17682,5 @@ body#app-font-uniform, body#app-font-uniform *, body#app-font-uniform *::before,
   .auth-form-panel .auth-stepper,
   .auth-form-panel .auth-step-actions,
   .auth-form-panel .auth-switch-copy,
-  .auth-form-panel .auth-forgot-link { width:min(100%,34rem) !important; }
+  .auth-form-panel .auth-forgot-link { width:100% !important; }
 }
