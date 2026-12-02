@@ -12,9 +12,11 @@ import { SeriesCard } from "../components/global/cards/SeriesCard";
 import { trackAnalyticsEvent } from "../lib/analytics-client";
 
 type Genre = {
-  id: number;
+  id: number | string;
   name: string;
 };
+
+const curatedGenres: Genre[] = [{ id: "anime", name: "Anime" }];
 
 export default function GenresPage() {
   const { data: genresData, loading: genresLoading } = useFetch<{ genres: Genre[] }>(
@@ -29,14 +31,17 @@ export default function GenresPage() {
     }
   );
 
-  const genres = genresData?.genres || [];
+  const genres = [...(genresData?.genres || []), ...curatedGenres];
   const samples = (sampleData?.results || []).filter((movie) => movie.poster_path || movie.backdrop_path);
 
   const genreSamples = React.useMemo(() => {
     return genres.map((genre) => {
-      const matches = samples.filter((movie) => movie.genre_ids?.includes(genre.id));
+      const matches = typeof genre.id === "number"
+        ? samples.filter((movie) => movie.genre_ids?.includes(genre.id as number))
+        : [];
       const pool = matches.length > 0 ? matches : samples;
-      const cover = pool.length > 0 ? pool[(genre.id + genre.name.length) % pool.length] : undefined;
+      const seed = [...genre.name].reduce((total, character) => total + character.charCodeAt(0), Number(genre.id) || 0);
+      const cover = pool.length > 0 ? pool[seed % pool.length] : undefined;
       return { ...genre, cover };
     });
   }, [genres, samples]);
@@ -99,7 +104,8 @@ const normalizeGenreName = (name: string) =>
 const genreEndpoint = (tab: GenreTab, genreId: string, page: number) => {
   const key = process.env.NEXT_PUBLIC_TMDB_API_KEY;
   const media = tab === "movies" ? "movie" : "tv";
-  return `https://api.themoviedb.org/3/discover/${media}?api_key=${key}&with_genres=${genreId}&page=${page}&sort_by=popularity.desc`;
+  const filter = genreId === "anime" ? "with_genres=16&with_original_language=ja" : `with_genres=${encodeURIComponent(genreId)}`;
+  return `https://api.themoviedb.org/3/discover/${media}?api_key=${key}&${filter}&page=${page}&sort_by=popularity.desc`;
 };
 
 export function GenreDetailPage() {
@@ -134,6 +140,7 @@ export function GenreDetailPage() {
       war: "war and politics",
     };
     const targetName = aliases[currentName] || currentName;
+    if (id === "anime") return id;
     return tvGenres.find((genre) => normalizeGenreName(genre.name) === targetName)?.id.toString() || id;
   }, [genreName, id, tvGenresData]);
 
