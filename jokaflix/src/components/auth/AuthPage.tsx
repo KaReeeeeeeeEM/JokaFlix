@@ -9,6 +9,7 @@ import { DashRing } from "../ui/dash-ring";
 import { toast } from "react-hot-toast";
 import { Button } from "../ui/button";
 import { authClient } from "../../lib/auth-client";
+import { ThemeToggle } from "../global/header/theme-toggle";
 import { notifyAuthChanged } from "../../lib/auth-events";
 import BrandMark from "../brand/BrandMark";
 import {
@@ -193,6 +194,8 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   const session = authClient.useSession();
   const [showPassword, setShowPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
+  const [googleConfigured, setGoogleConfigured] = React.useState(false);
+  const [googleConfigLoading, setGoogleConfigLoading] = React.useState(true);
   const [usernameAvailable, setUsernameAvailable] = React.useState<boolean | null>(null);
   const [usernameChecking, setUsernameChecking] = React.useState(false);
   const [signupStep, setSignupStep] = React.useState(1);
@@ -215,6 +218,16 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
     ...requirement,
     met: requirement.test(form.password),
   }));
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/auth/google-config", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (active) setGoogleConfigured(result?.configured === true); })
+      .catch(() => { if (active) setGoogleConfigured(false); })
+      .finally(() => { if (active) setGoogleConfigLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const waitForProfileSession = React.useCallback(async () => {
     for (let attempt = 0; attempt < 10; attempt += 1) {
@@ -416,6 +429,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           <Link className="auth-page-brand" href="/" aria-label="JokaFlix home">
             <BrandMark size={48} priority />
           </Link>
+          <div className="auth-theme-toggle" style={{ position: "absolute", zIndex: 5, top: "clamp(1.5rem, 5vh, 3.4rem)", right: "calc(clamp(2rem, 5vw, 5.4rem) + 3.55rem)", width: 40, maxWidth: 40 }}><ThemeToggle /></div>
           <div className="auth-copy">
             <p>{isSignUp ? "Start your account" : "Welcome back"}</p>
             <h1>{isSignUp ? "Create account" : "Sign in"}</h1>
@@ -543,7 +557,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
             </Button>
           )}
 
-          <Button variant="ghost" className="auth-google-button" onClick={signInWithGoogle} disabled={loading || process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED !== "true"}>
+          <Button variant="ghost" className="auth-google-button" onClick={signInWithGoogle} disabled={loading || googleConfigLoading || !googleConfigured}>
             <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.8 6-14.8Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.7-5c-1.9 1.3-4.2 2-6.8 2-5.2 0-9.5-3.5-11.1-8.2H6v5.2A20 20 0 0 0 24 44Z"/><path fill="#4A90E2" d="M12.9 28a12 12 0 0 1 0-7.9v-5.2H6a20 20 0 0 0 0 18.3l6.9-5.2Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 6 14.9l6.9 5.2C14.5 15.5 18.8 12 24 12Z"/></svg>
             Continue with Google
           </Button>

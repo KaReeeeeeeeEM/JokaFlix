@@ -101,7 +101,7 @@ export default function HolidayCountdown() {
       <span className="holiday-nav-days">{days}</span>
     </button>
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="holiday-dialog">
+      <DialogContent className="holiday-dialog" showCloseButton={false}>
         {celebratingToday && <div className="holiday-confetti" aria-hidden="true">{confetti.map((piece) => <i key={piece.id} style={{ "--confetti-x": piece.left, "--confetti-delay": piece.delay, "--confetti-duration": piece.duration, "--confetti-color": piece.color, "--confetti-rotate": piece.rotate } as React.CSSProperties} />)}</div>}
         <img src="/illustrations/holiday-watch-party.jpg" alt="Friends and family watching a movie together" className="modal-illustration holiday-modal-illustration" />
         <p className="section-kicker">{celebratingToday ? "A little something for today" : "Save the date"}</p>

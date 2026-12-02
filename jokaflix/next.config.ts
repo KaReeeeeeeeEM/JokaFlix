@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
           { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "Permissions-Policy", value: "fullscreen=(self \"https://vidsrc-embed.ru\" \"https://www.2embed.cc\" \"https://www.2embed.skin\"), picture-in-picture=*" },
+          { key: "Permissions-Policy", value: "fullscreen=*, picture-in-picture=*" },
         ],
       },
       {
