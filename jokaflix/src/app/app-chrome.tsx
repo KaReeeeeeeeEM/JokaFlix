@@ -28,7 +28,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
       <PWARegister />
       <SplashScreen />
       <Suspense fallback={null}>
-        {!isAuthFlowRoute && !isAdminRoute && <LoginNudge />}
+        {!isPlayerRoute && !isAuthFlowRoute && !isAdminRoute && <LoginNudge />}
         {showPublicChrome && <Header />}
         {showPublicChrome && <SearchDrawer />}
         {showPublicChrome && <IdleScreensaver />}
