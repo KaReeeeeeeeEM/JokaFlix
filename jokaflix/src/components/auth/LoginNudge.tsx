@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Film, X } from "lucide-react";
+import { X } from "lucide-react";
 import { authClient } from "../../lib/auth-client";
 import { AUTH_CHANGED_EVENT, type AuthChangeDetail } from "../../lib/auth-events";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
@@ -81,15 +81,12 @@ export default function LoginNudge() {
         <button type="button" className="login-nudge-close" onClick={dismiss} aria-label="Close">
           <X />
         </button>
-        <div className="login-nudge-icon">
-          <Film />
-        </div>
         <DialogTitle className="login-nudge-title">A BETTER JOKAFLIX</DialogTitle>
         <DialogDescription>
           Save titles, rate movies, continue watching, and get recommendations that follow your taste.
         </DialogDescription>
         <div className="login-nudge-actions">
-          <Button asChild className="auth-primary-button">
+          <Button asChild className="auth-primary-button login-nudge-primary">
             <Link
               href={`/signin?next=${encodeURIComponent(next)}`}
               onClick={() => setOpen(false)}
@@ -98,7 +95,6 @@ export default function LoginNudge() {
               Sign in
             </Link>
           </Button>
-          <button type="button" onClick={dismiss}>Later</button>
         </div>
       </DialogContent>
     </Dialog>

@@ -5167,6 +5167,7 @@ select:disabled {
   content: "";
   background: linear-gradient(0deg, rgba(0, 0, 0, 0.82), transparent 72%);
 }
+.detail-episode-card::after { display: none; }
 
 .detail-episode-card img {
   position: absolute;
@@ -17278,4 +17279,130 @@ body#app-font-uniform, body#app-font-uniform *, body#app-font-uniform *::before,
   max-width:var(--jf-content-max);
   margin-right:auto;
   margin-left:auto;
+}
+
+/* Modal artwork fills the available content width across every illustrated dialog. */
+.modal-illustration,
+.modal-illustration-rating,
+.modal-illustration-profile,
+.modal-illustration-share,
+.holiday-modal-illustration {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+.login-nudge-actions {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.login-nudge-actions .login-nudge-primary {
+  width: 100%;
+}
+/* Episode cards use the ranked MovieCard layout with episode numbers in place of ranks. */
+.detail-episode-strip {
+  display:flex !important;
+  gap:clamp(.65rem,1.2vw,1.15rem) !important;
+  overflow-x:auto !important;
+  overflow-y:visible !important;
+  padding:1rem 0 2rem !important;
+  scroll-snap-type:x mandatory;
+}
+.detail-episode-card {
+  position:relative;
+  display:block;
+  flex:0 0 calc((100% - 4.6rem) / 5);
+  min-width:250px;
+  height:clamp(270px,25vw,390px) !important;
+  overflow:visible;
+  border:0;
+  border-radius:4px !important;
+  background:transparent;
+  box-shadow:none;
+  scroll-snap-align:start;
+}
+.detail-episode-card:hover,
+.detail-episode-card:focus-within {
+  transform:none;
+  border-color:transparent;
+  box-shadow:none;
+}
+.detail-episode-card-link {
+  position:relative;
+  inset:auto;
+  z-index:1;
+  display:block;
+  width:100%;
+  height:100%;
+}
+.detail-episode-art {
+  width:100%;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:4px !important;
+  background:#080808;
+}
+.detail-episode-art .movie-card-shade {
+  border-radius:4px !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.06) 0%,rgba(0,0,0,.08) 45%,rgba(0,0,0,.88) 100%);
+}
+.detail-episode-art .movie-card-body {
+  z-index:5;
+  right:5.5rem;
+  bottom:1rem;
+  left:1rem;
+}
+.detail-episode-art .movie-card-count {
+  z-index:6 !important;
+  color:#fff !important;
+  opacity:1 !important;
+  text-shadow:0 4px 20px rgba(0,0,0,.82);
+}
+.detail-episode-art .movie-card-genre {
+  border-radius:2px;
+  background:#e50914;
+  padding:.3rem .55rem;
+  font-size:.68rem;
+  font-weight:900;
+  text-transform:uppercase;
+}
+.detail-episode-art .movie-card-body h3 {
+  margin-top:.65rem;
+  font-size:clamp(.95rem,1.1vw,1.12rem);
+  line-height:1.2;
+}
+.detail-episode-art .movie-card-body .movie-card-genre {
+  position:relative;
+  top:auto;
+  right:auto;
+  bottom:auto;
+  left:auto;
+  z-index:4;
+  display:inline-flex;
+  width:max-content;
+  max-width:100%;
+  min-height:0;
+  padding:.3rem .55rem;
+}
+.detail-episode-card > .episode-public-rating,
+.detail-episode-card > .episode-rate-button {
+  opacity:0;
+  transition:opacity 180ms ease, transform 180ms ease;
+}
+.detail-episode-card > .episode-public-rating { transform:translateY(-4px); }
+.detail-episode-card > .episode-rate-button { top:3.15rem; right:.55rem; bottom:auto; }
+.detail-episode-card:hover > .episode-public-rating,
+.detail-episode-card:focus-within > .episode-public-rating,
+.detail-episode-card:hover > .episode-rate-button,
+.detail-episode-card:focus-within > .episode-rate-button {
+  opacity:1;
+  transform:translateY(0);
+}
+.detail-episode-card .episode-watch-progress { display:none; }
+@media (max-width:760px) {
+  .detail-episode-card { flex-basis:min(78vw,320px); min-width:0; height:clamp(285px,83vw,380px) !important; }
+  .detail-episode-card > .episode-public-rating,
+  .detail-episode-card > .episode-rate-button { opacity:1; }
 }

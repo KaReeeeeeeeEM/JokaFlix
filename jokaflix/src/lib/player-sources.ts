@@ -1,7 +1,7 @@
 type PlayerSourceOptions = {
   tmdbId: string;
   type: "movie" | "tv";
-  player: "vidsrc" | "2embed";
+  player: "gibox" | "2embed";
   season?: string | null;
   episode?: string | null;
   full?: boolean;
@@ -17,32 +17,6 @@ function addResumeToEmbedUrl(src: string, resumeSeconds: number) {
   return `${src}${separator}start=${encodedResume}&t=${encodedResume}&startTime=${encodedResume}&resume=${encodedResume}`;
 }
 
-function buildVidsrcUrl({
-  tmdbId,
-  type,
-  season,
-  episode,
-}: {
-  tmdbId: string;
-  type: "movie" | "tv";
-  season?: string | null;
-  episode?: string | null;
-}) {
-  const params = new URLSearchParams({
-    tmdb: tmdbId,
-    autoplay: "1",
-  });
-
-  if (type === "tv") {
-    if (season) params.set("season", season);
-    if (episode) params.set("episode", episode);
-    params.set("autonext", "1");
-    return `https://vidsrc-embed.ru/embed/tv?${params.toString()}`;
-  }
-
-  return `https://vidsrc-embed.ru/embed/movie?${params.toString()}`;
-}
-
 export function buildProviderPlayerUrl({
   tmdbId,
   type,
@@ -52,8 +26,9 @@ export function buildProviderPlayerUrl({
   full,
   resumeSeconds = 0,
 }: PlayerSourceOptions) {
-  if (player === "vidsrc") {
-    return buildVidsrcUrl({ tmdbId, type, season, episode });
+  if (player === "gibox") {
+    if (type === "movie") return `https://embed.gibox.live/embed/movie/${tmdbId}`;
+    return `https://embed.gibox.live/embed/tv/${tmdbId}/${season || "1"}/${episode || "1"}?episodes=1&autonext=1`;
   }
 
   if (type === "movie") {
