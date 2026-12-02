@@ -17361,8 +17361,7 @@ body#app-font-uniform, body#app-font-uniform *, body#app-font-uniform *::before,
   object-fit:cover;
 }
 .detail-episode-art .movie-card-shade {
-  border-radius:4px !important;
-  background:linear-gradient(180deg,rgba(0,0,0,.06) 0%,rgba(0,0,0,.08) 45%,rgba(0,0,0,.88) 100%);
+  display:none !important;
 }
 .detail-episode-art .movie-card-body {
   z-index:5;
