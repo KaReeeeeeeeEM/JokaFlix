@@ -15919,6 +15919,11 @@ html:not(.dark) .tonight-picks-section { border: 0; background: transparent; box
   box-shadow: none;
 }
 html:not(.dark) .release-countdowns-section { border: 0; background: transparent; box-shadow: none; }
+html:not(.dark) .release-countdowns-section .release-countdowns-heading h2,
+html:not(.dark) .release-countdowns-section .release-countdowns-heading p:last-child,
+html:not(.dark) .release-countdowns-section > h3 {
+  color: #171619;
+}
 .release-countdowns-section > h3 { margin-top: 1.6rem; }
 .release-countdown-rail {
   gap: clamp(.7rem, 1.2vw, 1rem);
