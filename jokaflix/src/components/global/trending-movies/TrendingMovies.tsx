@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import { useFetch } from "../../../api";
-import { MediaCardSkeleton, MovieCard } from "../cards/MovieCard";
+import { MovieCard } from "../cards/MovieCard";
 import type { TrendingMovie } from "../../../../types";
 import { Drawer, DrawerContent, DrawerTrigger } from "../../ui/drawer";
 import { FaFire } from "react-icons/fa";
-import { Skeleton } from "../../ui/skeleton";
+import { Ripple } from "../../ui/ripple";
 import { Button } from "../../ui/button";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -124,22 +124,13 @@ export default function TrendingMovies() {
               {allMovies.map((movie) => (
                 <MovieCard key={movie.id} movie={movie} source="Trending Movies" />
               ))}
-              {loading || isFetchingNext
-                ? Array.from({ length: 16 }).map((_, i) => (
-                    <Skeleton
-                      key={i}
-                      className="h-64 rounded-lg dark:bg-gray-900 w-42 md:w-48 md:h-[350px] animate-pulse"
-                    />
-                  ))
-                : null}
+              {loading || isFetchingNext ? <div className="media-modal-loader col-span-full" role="status" aria-label="Loading trending movies"><Ripple /></div> : null}
               {!hasMore && allMovies.length === 0 && (
                 <div className="text-center text-gray-400 col-span-full">No trending movies found.</div>
               )}
             </div>
             {isFetchingNext && (
-              <div className="flex justify-center py-4">
-                <span className="text-4xl text-white animate-pulse">...</span>
-              </div>
+              <div className="media-rail-loader" role="status" aria-label="Loading more movies"><Ripple /></div>
             )}
           </DrawerContent>
         </Drawer>
@@ -152,9 +143,7 @@ export default function TrendingMovies() {
         onScroll={handleStripScroll}
       >
         {initialLoading
-          ? Array.from({ length: 5 }).map((_, i) => (
-              <MediaCardSkeleton key={i} index={i} active={i === activePreview} ranked />
-            ))
+          ? <div className="horizontal-rail-loader" role="status" aria-label="Loading trending movies"><Ripple /></div>
           : movies
               .slice(0, 10)
               .map((movie, index) => <MovieCard key={movie.id} movie={movie} index={index} active={index === activePreview} source="Trending Movies" />)}

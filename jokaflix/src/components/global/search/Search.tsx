@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Play, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { TrendingMovie } from "../../../../types";
 import { useFetch } from "../../../api";
 import { trackAnalyticsEvent } from "../../../lib/analytics-client";
+import { Ripple } from "../../ui/ripple";
+import { MovieCard } from "../cards/MovieCard";
 
 export default function SearchDrawer() {
   const pathname = usePathname() ?? "/";
@@ -92,37 +93,7 @@ export default function SearchDrawer() {
   const visibleItems = showingResults ? results : suggestions;
   const isLoading = showingResults ? loading : suggestionsLoading;
 
-  useEffect(() => {
-    if (!open || !resultsRef.current) return;
-    const rows = Array.from(resultsRef.current.querySelectorAll(".search-suggestion-row"));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { root: resultsRef.current, threshold: 0.12 }
-    );
-    rows.forEach((row) => observer.observe(row));
-    return () => observer.disconnect();
-  }, [open, visibleItems]);
-
   const handleResultClick = (item: TrendingMovie, title: string, isSeries: boolean) => {
-    trackAnalyticsEvent({
-      eventType: "movie_click",
-      mediaType: isSeries ? "tv" : "movie",
-      tmdbId: item.id,
-      title,
-      category: showingResults ? "Search" : "Search suggestions",
-      metadata: {
-        query: debounced,
-        source: showingResults ? "search-results" : "search-suggestions",
-      },
-    });
-
     if (showingResults) {
       trackAnalyticsEvent({
         eventType: "search",
@@ -169,48 +140,16 @@ export default function SearchDrawer() {
         <div ref={resultsRef} className="search-list-panel">
           <div className="search-list-heading">
             <h2>{showingResults ? `Results for "${debounced}"` : "Movies & TV"}</h2>
-            {isLoading && <div className="netflix-loader" aria-label="Loading search results" />}
           </div>
 
           {isLoading ? (
-            <div className="search-suggestion-list">
-              {Array.from({ length: 8 }).map((_, index) => (
-                <div className="search-row-skeleton" key={index}>
-                  <span />
-                  <strong />
-                  <i />
-                </div>
-              ))}
-            </div>
+            <div className="search-ripple-loader" role="status" aria-label="Loading search results"><Ripple /></div>
           ) : visibleItems.length > 0 ? (
-            <div className="search-suggestion-list">
-              {visibleItems.map((item, index) => {
+            <div className="search-suggestion-list search-movie-grid">
+              {visibleItems.map((item) => {
                 const title = item.title || item.name || "Untitled";
                 const isSeries = item.media_type === "tv";
-                return (
-                  <Link
-                    href={isSeries ? `/series/${item.id}` : `/movie/${item.id}`}
-                    onClick={() => handleResultClick(item, title, isSeries)}
-                    className="search-suggestion-row"
-                    style={{ transitionDelay: `${Math.min(index, 18) * 35}ms` }}
-                    key={`${item.media_type}-${item.id}`}
-                  >
-                    <img
-                      src={`https://image.tmdb.org/t/p/w500${item.poster_path || item.backdrop_path}`}
-                      alt={title}
-                      className="search-suggestion-thumb"
-                    />
-                    <span className="search-suggestion-copy">
-                      <strong>{title}</strong>
-                      <span>
-                        {isSeries ? "Series" : "Movie"} • {(item.release_date || item.first_air_date || "").slice(0, 4) || "N/A"}
-                      </span>
-                    </span>
-                    <span className="search-suggestion-play" aria-hidden="true">
-                      <Play className="h-5 w-5" fill="currentColor" />
-                    </span>
-                  </Link>
-                );
+                return <MovieCard key={`${item.media_type}-${item.id}`} movie={item} source="Search" onNavigate={() => handleResultClick(item, title, isSeries)} />;
               })}
             </div>
           ) : debounced.length > 1 ? (

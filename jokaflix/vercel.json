@@ -1,4 +1,14 @@
 {
   "buildCommand": "pnpm build",
-  "outputDirectory": ".next"
+  "outputDirectory": ".next",
+  "crons": [
+    {
+      "path": "/api/cron/push",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/monthly-release-email",
+      "schedule": "0 5 1 * *"
+    }
+  ]
 }

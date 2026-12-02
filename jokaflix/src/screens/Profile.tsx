@@ -2,12 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Bookmark, Clock, KeyRound, LogOut, MoreVertical, Save, Star, Trash2, User } from "lucide-react";
-import { toast } from "sonner";
+import { Bell, Bookmark, Clock, Fingerprint, KeyRound, MoreVertical, Save, Star, Trash2, User } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { Button } from "../components/ui/button";
 import { authClient } from "../lib/auth-client";
-import { AUTH_CHANGED_EVENT, type AuthChangeDetail, notifyAuthChanged } from "../lib/auth-events";
+import { AUTH_CHANGED_EVENT, type AuthChangeDetail } from "../lib/auth-events";
 import { Dialog, DialogContent, DialogTitle } from "../components/ui/dialog";
 import {
   DropdownMenu,
@@ -17,6 +16,9 @@ import {
 } from "../components/ui/dropdown-menu";
 import ContinueWatchingRail, { type ContinueWatchingItem } from "../components/profile/ContinueWatchingRail";
 import PersonalizedRecommendations from "../components/global/recommendations/PersonalizedRecommendations";
+import { Ripple } from "../components/ui/ripple";
+import PushNotificationSettings from "../components/profile/PushNotificationSettings";
+import { DashRing } from "../components/ui/dash-ring";
 
 type ProfileTitleItem = ContinueWatchingItem & {
   media_type: "movie" | "tv";
@@ -64,30 +66,19 @@ function EmptyProfileRail({ message }: { message: string }) {
 
 function ProfileSkeleton() {
   return (
-    <main className="profile-page">
-      {["Continue Watching", "Watch Later", "Your Ratings"].map((title) => (
-        <section className="profile-section" key={title}>
-          <div className="profile-section-title">
-            <span className="profile-loading-title-dot" />
-            <h2>{title}</h2>
-          </div>
-          <div className="profile-rail profile-rail-horizontal">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <div className="profile-title-card profile-title-card-loading" aria-hidden="true" key={index} />
-            ))}
-          </div>
-        </section>
-      ))}
+    <main className="profile-page platform-loading-page" role="status" aria-label="Loading profile">
+      <Ripple />
     </main>
   );
 }
 
 export default function ProfilePage() {
-  const router = useRouter();
   const [data, setData] = React.useState<ProfileData | null>(null);
   const [avatarUrl, setAvatarUrl] = React.useState("");
   const [avatarSaving, setAvatarSaving] = React.useState(false);
   const [avatarOpen, setAvatarOpen] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState("continue");
+  const [passkeyLoading, setPasskeyLoading] = React.useState(false);
 
   const loadProfile = React.useCallback(() => {
     return fetch("/api/me", { credentials: "include", cache: "no-store" })
@@ -133,24 +124,16 @@ export default function ProfilePage() {
     };
   }, [loadProfile]);
 
-  const signOut = async () => {
-    await authClient.signOut();
-    setData({ user: null });
-    setAvatarUrl("");
-    setAvatarOpen(false);
-    notifyAuthChanged({ signedOut: true, user: null, profile: null });
-    toast.success("Signed out");
-    router.replace("/");
-    router.refresh();
-  };
-
   const addPasskey = async () => {
+    setPasskeyLoading(true);
+    try {
     const result = await authClient.passkey.addPasskey({ name: "JokaFlix passkey", authenticatorAttachment: "platform" });
     if (result.error) {
-      toast.error(result.error.message);
+      toast.error(result.error.message || "Could not update your profile");
       return;
     }
     toast.success("Passkey added");
+    } finally { setPasskeyLoading(false); }
   };
 
   const removeWatchLater = async (item: ProfileTitleItem) => {
@@ -233,6 +216,13 @@ export default function ProfilePage() {
   const continueWatching = data.continueWatching || [];
   const watchLater = data.watchLater || [];
   const ratings = data.ratings || [];
+  const tabs = [
+    { id: "continue", label: "Continue Watching", icon: Clock, count: continueWatching.length },
+    { id: "later", label: "Watch Later", icon: Bookmark, count: watchLater.length },
+    { id: "ratings", label: "Your Ratings", icon: Star, count: ratings.length },
+    { id: "notifications", label: "Notifications", icon: Bell },
+    { id: "security", label: "Security", icon: Fingerprint },
+  ];
 
   return (
     <main className="profile-page">
@@ -247,20 +237,16 @@ export default function ProfilePage() {
             <p>{user.email}</p>
           </div>
         </div>
-        <div className="profile-side-actions">
-          <div className="profile-actions">
-            <Button onClick={addPasskey} className="profile-action-button">
-              <KeyRound /> Add passkey
-            </Button>
-            <Button onClick={signOut} variant="ghost" className="profile-action-button">
-              <LogOut /> Sign out
-            </Button>
-          </div>
-        </div>
+        <section className="profile-stats-row" aria-label="Your JokaFlix activity">
+          <div><strong>{continueWatching.length}</strong><span>In progress</span></div>
+          <div><strong>{watchLater.length}</strong><span>Saved titles</span></div>
+          <div><strong>{ratings.length}</strong><span>Your ratings</span></div>
+        </section>
       </section>
 
       <Dialog open={avatarOpen} onOpenChange={setAvatarOpen}>
         <DialogContent className="avatar-dialog" showCloseButton>
+          <img src="/illustrations/modal-profile.jpg" alt="A movie fan choosing a profile avatar" className="modal-illustration modal-illustration-profile" />
           <DialogTitle>Profile Image</DialogTitle>
           <div className="avatar-preview">
             {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{initials}</span>}
@@ -272,24 +258,24 @@ export default function ProfilePage() {
           <div className="avatar-dialog-actions">
             <Button variant="ghost" onClick={() => setAvatarUrl("")}>Remove image</Button>
             <Button className="auth-primary-button" onClick={saveAvatar} disabled={avatarSaving}>
-              <Save />
+              {avatarSaving ? <DashRing className="button-dash-ring" /> : <Save />}
               Save image
             </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <section className="profile-section">
-        <div className="profile-section-title">
-          <Clock />
-          <h2>Continue Watching</h2>
-        </div>
+      <nav className="profile-tabs" aria-label="Profile sections" role="tablist">
+        {tabs.map(({ id, label, icon: Icon, count }) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={activeTab === id ? "is-active" : ""} onClick={() => setActiveTab(id)}><Icon /><span>{label}</span>{count !== undefined && <small>{count}</small>}</button>)}
+      </nav>
+
+      {activeTab === "continue" && <section className="profile-section profile-tab-panel" role="tabpanel">
+        <div className="profile-section-title"><Clock /><h2>Continue Watching</h2></div>
         <ContinueWatchingRail items={continueWatching} />
-      </section>
+        <PersonalizedRecommendations placement="profile" />
+      </section>}
 
-      <PersonalizedRecommendations placement="profile" />
-
-      <section className="profile-section">
+      {activeTab === "later" && <section className="profile-section profile-tab-panel" role="tabpanel">
         <div className="profile-section-title">
           <Bookmark />
           <h2>Watch Later</h2>
@@ -322,9 +308,9 @@ export default function ProfilePage() {
             </article>
           )) : <EmptyProfileRail message="No saved movies yet" />}
         </div>
-      </section>
+      </section>}
 
-      <section className="profile-section">
+      {activeTab === "ratings" && <section className="profile-section profile-tab-panel" role="tabpanel">
         <div className="profile-section-title">
           <Star />
           <h2>Your Ratings</h2>
@@ -338,7 +324,9 @@ export default function ProfilePage() {
             </Link>
           )) : <EmptyProfileRail message="No ratings yet" />}
         </div>
-      </section>
+      </section>}
+      {activeTab === "notifications" && <section className="profile-section profile-tab-panel" role="tabpanel"><div className="profile-section-title"><Bell /><h2>Notifications</h2></div><PushNotificationSettings /></section>}
+      {activeTab === "security" && <section className="profile-section profile-tab-panel profile-security-panel" role="tabpanel"><div className="profile-section-title"><Fingerprint /><h2>Security</h2></div><div className="profile-security-card"><div><KeyRound /><div><strong>Passkey sign in</strong><p>Use Face ID, Touch ID, or your device screen lock for faster sign-in.</p></div></div><Button onClick={addPasskey} disabled={passkeyLoading}>{passkeyLoading ? <DashRing className="button-dash-ring" /> : <KeyRound />} Add a passkey</Button></div></section>}
     </main>
   );
 }

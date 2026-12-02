@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Search, UsersRound } from "lucide-react";
 import { Skeleton } from "../components/ui/skeleton";
+import { DashRing } from "../components/ui/dash-ring";
 
 type KnownForTitle = {
   title?: string;
@@ -160,9 +161,7 @@ export default function ActorsPage() {
             </Link>
           ))}
           {actorsLoading &&
-            Array.from({ length: page === 1 ? 12 : 6 }).map((_, index) => (
-              <Skeleton className="actor-card-skeleton" key={`actor-loading-${page}-${index}`} />
-            ))}
+            <Skeleton className="actor-card-skeleton actors-grid-loader" />}
         </div>
 
         {actorsError && <p className="movies-page-error">{actorsError}</p>}
@@ -180,7 +179,7 @@ export default function ActorsPage() {
               disabled={actorsLoading}
               onClick={() => setPage((current) => current + 1)}
             >
-              {actorsLoading ? "Loading actors..." : "Load more actors"}
+              {actorsLoading ? <><DashRing className="button-dash-ring" /> Loading actors…</> : "Load more actors"}
             </button>
           </div>
         )}

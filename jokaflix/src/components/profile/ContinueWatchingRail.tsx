@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Ripple } from "../ui/ripple";
+import { MovieCard } from "../global/cards/MovieCard";
+import type { TrendingMovie } from "../../../types";
 
 export type ContinueWatchingItem = {
   media_type: "movie" | "tv";
@@ -15,10 +17,6 @@ export type ContinueWatchingItem = {
   progress_seconds?: number | string | null;
   duration_seconds?: number | string | null;
 };
-
-function posterUrl(path?: string | null) {
-  return path ? `https://image.tmdb.org/t/p/w500${path}` : "";
-}
 
 function playerHref(item: ContinueWatchingItem) {
   const progress = Math.max(0, Math.floor(Number(item.progress_seconds || 0)));
@@ -73,13 +71,7 @@ function EmptyRail({ message }: { message: string }) {
 }
 
 function ContinueWatchingSkeleton() {
-  return (
-    <>
-      {Array.from({ length: 5 }).map((_, index) => (
-        <div className="profile-title-card continue-watching-card continue-watching-skeleton" aria-hidden="true" key={index} />
-      ))}
-    </>
-  );
+  return <div className="continue-watching-loader" role="status" aria-label="Loading your watch history"><Ripple /></div>;
 }
 
 export default function ContinueWatchingRail({
@@ -137,26 +129,41 @@ export default function ContinueWatchingRail({
           </button>
         </div>
       )}
-      <div className="profile-rail profile-rail-horizontal" ref={trackRef}>
+      <div className="profile-rail profile-rail-horizontal continue-watch-rail" ref={trackRef}>
         {isLoading ? <ContinueWatchingSkeleton /> : items.length ? items.map((item) => {
           const ratio = progressRatio(item);
           const resumeLabel = formatProgress(item.progress_seconds);
 
-          return (
-            <Link href={playerHref(item)} className="profile-title-card continue-watching-card" key={`${item.media_type}-${item.tmdb_id}-${item.season || 0}-${item.episode || 0}`}>
-              {posterUrl(item.backdrop_path || item.poster_path) && <img src={posterUrl(item.backdrop_path || item.poster_path)} alt="" />}
-              <span>{item.title || `${item.media_type === "tv" ? "Series" : "Movie"} ${item.tmdb_id}`}</span>
-              <small>
-                {item.season ? `S${item.season} E${item.episode || 1}` : "Movie"}
-                {resumeLabel ? ` - Resume ${resumeLabel}` : ""}
-              </small>
-              {ratio > 0 && (
-                <div className="continue-watch-progress" role="progressbar" aria-label="Watch progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}>
-                  <span style={{ transform: `scaleX(${ratio})` }} />
-                </div>
-              )}
-            </Link>
-          );
+          const title = item.title || `${item.media_type === "tv" ? "Series" : "Movie"} ${item.tmdb_id}`;
+          const movie = {
+            name: item.media_type === "tv" ? title : undefined,
+            original_name: false,
+            first_air_date: undefined,
+            backdrop_path: item.backdrop_path || item.poster_path || "",
+            id: Number(item.tmdb_id),
+            title: item.media_type === "movie" ? title : "",
+            original_title: title,
+            overview: "",
+            poster_path: item.poster_path || "",
+            media_type: item.media_type,
+            adult: false,
+            original_language: "",
+            genre_ids: [],
+            popularity: 0,
+            release_date: "",
+            video: false,
+            vote_average: 0,
+            vote_count: 0,
+          } satisfies TrendingMovie;
+
+          return <MovieCard
+            key={`${item.media_type}-${item.tmdb_id}-${item.season || 0}-${item.episode || 0}`}
+            movie={movie}
+            source="Continue Watching"
+            hrefOverride={playerHref(item)}
+            subtitle={`${item.season ? `S${item.season} E${item.episode || 1}` : "Movie"}${resumeLabel ? ` · Resume ${resumeLabel}` : ""}`}
+            progress={ratio}
+          />;
         }) : <EmptyRail message={emptyMessage} />}
       </div>
     </div>

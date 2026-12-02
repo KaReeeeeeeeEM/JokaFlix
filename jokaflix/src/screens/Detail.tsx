@@ -5,15 +5,17 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Check, CheckCircle2, ChevronDown, ChevronLeft, Copy, Play, Plus, Share2, Star, ThumbsUp, X } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { DashRing } from "../components/ui/dash-ring";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../components/ui/dropdown-menu";
 import { useFetch } from "../api";
 import { MovieCard } from "../components/global/cards/MovieCard";
 import { SeriesCard } from "../components/global/cards/SeriesCard";
 import type { TrendingMovie } from "../../types";
-import { toast } from "sonner";
+import { toast } from "react-hot-toast";
 import { ReleaseCountdown } from "../components/home/ReleaseCountdowns";
 import { Bell, BellRing } from "lucide-react";
+import { Ripple } from "../components/ui/ripple";
 
 type DetailPageProps = {
   mediaType: "movie" | "tv";
@@ -479,60 +481,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
       <main className="detail-page detail-cinema-page detail-skeleton-page min-h-screen" aria-busy="true" aria-label="Loading title">
         <div className="detail-skeleton-bg" />
         <div className="detail-cinema-overlay detail-skeleton-overlay" />
-
-        <section className="detail-cinema-shell detail-skeleton-shell">
-          <div className="detail-cinema-topbar detail-skeleton-topbar">
-            <div className="skeleton-token skeleton-round-button" />
-            <div className="detail-top-actions">
-              <div className="skeleton-token skeleton-round-button" />
-              <div className="skeleton-token skeleton-action-pill" />
-            </div>
-          </div>
-
-          <div className="detail-cinema-copy detail-skeleton-copy reveal-up">
-            <div className="detail-brand-row detail-brand-row-skeleton">
-              <div className="skeleton-token skeleton-brand-mark" />
-              <div className="skeleton-token skeleton-brand-line" />
-            </div>
-
-            <div className="skeleton-token skeleton-title-line skeleton-title-line-wide" />
-            <div className="skeleton-token skeleton-title-line skeleton-title-line-short" />
-
-            <div className="detail-cinema-meta detail-skeleton-meta">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div className="skeleton-token skeleton-chip" key={index} />
-              ))}
-            </div>
-
-            <div className="skeleton-paragraph">
-              <div className="skeleton-token skeleton-copy-line" />
-              <div className="skeleton-token skeleton-copy-line is-medium" />
-              <div className="skeleton-token skeleton-copy-line is-short" />
-            </div>
-
-            <div className="detail-cinema-actions detail-skeleton-actions">
-              <div className="skeleton-token skeleton-primary-button" />
-              <div className="skeleton-token skeleton-soft-button" />
-              <div className="skeleton-token skeleton-soft-button" />
-            </div>
-          </div>
-
-          <div className="detail-bottom-dock detail-skeleton-dock reveal-up">
-            <div className="season-tab-row detail-skeleton-tabs">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div className="skeleton-token skeleton-season-tab" key={index} />
-              ))}
-            </div>
-            <div className="detail-episode-strip">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <article className="detail-episode-card skeleton-episode-card" key={index}>
-                  <div className="skeleton-token skeleton-episode-title" />
-                  <div className="skeleton-token skeleton-episode-meta" />
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+        <div className="platform-loading-center"><Ripple /></div>
       </main>
     );
   }
@@ -582,7 +531,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
           <div className="detail-cinema-actions">
             {unreleased ? <Button onClick={toggleReleaseReminder} disabled={reminderBusy} className="detail-watch-action">
               {releaseReminder ? <BellRing className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
-              {reminderBusy ? "Saving…" : releaseReminder ? "Reminder set" : "Notify me on release"}
+              {reminderBusy ? <><DashRing className="button-dash-ring" /> Saving…</> : releaseReminder ? "Reminder set" : "Notify me on release"}
             </Button> : <Button onClick={play} className="detail-watch-action">
               <Play className="h-6 w-6" fill="currentColor" />
               {isMovie ? "Play movie" : `Play S${activeSeasonNumber} E1`}
@@ -803,6 +752,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
       </section>
       <Dialog open={!!ratingTarget} onOpenChange={(open) => !open && closeRatingDialog()}>
         <DialogContent className={`rating-dialog ${ratingStep === "thanks" ? "is-thanks" : ""}`} showCloseButton={false}>
+          <img src="/illustrations/modal-rating.jpg" alt="A movie fan celebrating a five-star rating" className="modal-illustration modal-illustration-rating" />
           <div className="rating-dialog-header">
             <span className="rating-dialog-icon-spacer" />
             <DialogTitle className="rating-dialog-title">
@@ -892,7 +842,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                 />
               </label>
               <Button className="rating-submit" onClick={submitRating} disabled={!pendingRating || ratingSubmitting}>
-                {ratingSubmitting ? "Saving..." : `Submit Review`}
+                {ratingSubmitting ? <><DashRing className="button-dash-ring" /> Saving…</> : `Submit Review`}
               </Button>
             </>
           )}

@@ -157,9 +157,7 @@ export default function MoviesPage() {
             <MovieCard key={`${activeTab}-${movie.id}`} movie={movie} index={index} source={tabs.find((tab) => tab.id === activeTab)?.label || "Movies"} />
           ))}
           {loading &&
-            Array.from({ length: page === 1 ? 10 : 5 }).map((_, index) => (
-              <Skeleton key={`${activeTab}-loading-${page}-${index}`} className="movies-card-skeleton" />
-            ))}
+            <Skeleton className="movies-card-skeleton movies-grid-loader" />}
         </div>
 
         {error && <p className="movies-page-error">{error}</p>}

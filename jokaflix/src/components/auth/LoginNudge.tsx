@@ -77,6 +77,7 @@ export default function LoginNudge() {
   return (
     <Dialog open={open && !session.data?.user && !isBlockedRoute} onOpenChange={setOpen}>
       <DialogContent className="login-nudge-dialog" showCloseButton={false}>
+        <img src="/illustrations/modal-welcome.jpg" alt="A movie fan ready for movie night" className="modal-illustration modal-illustration-welcome" />
         <button type="button" className="login-nudge-close" onClick={dismiss} aria-label="Close">
           <X />
         </button>

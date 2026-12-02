@@ -178,7 +178,6 @@ export default function ActorMoviesPage() {
                 aria-label={actor ? `Search ${actor.name} movies` : "Search actor movies"}
               />
             </label>
-            {loading && <div className="netflix-loader" aria-label="Loading actor movies" />}
           </div>
         </div>
 
@@ -187,9 +186,7 @@ export default function ActorMoviesPage() {
             <MovieCard key={`${actorId}-${movie.id}`} movie={movie} index={index} source={actor ? `${actor.name} Movies` : "Actor Movies"} />
           ))}
           {loading &&
-            Array.from({ length: 10 }).map((_, index) => (
-              <Skeleton key={`actor-movie-loading-${index}`} className="movies-card-skeleton" />
-            ))}
+            <Skeleton className="movies-card-skeleton movies-grid-loader" />}
         </div>
 
         {error && <p className="movies-page-error">{error}</p>}

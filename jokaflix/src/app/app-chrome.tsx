@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
-import { Toaster } from "sonner";
+import { Toaster } from "react-hot-toast";
 import Header from "../components/layout/Header";
 import SearchDrawer from "../components/global/search/Search";
 import PWARegister from "../components/pwa/PWARegister";
@@ -10,6 +10,7 @@ import SplashScreen from "../components/pwa/SplashScreen";
 import LoginNudge from "../components/auth/LoginNudge";
 import AuthSessionSync from "../components/auth/AuthSessionSync";
 import IdleScreensaver from "../components/global/screensaver/IdleScreensaver";
+import PushForegroundListener from "../components/pwa/PushForegroundListener";
 
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
@@ -23,6 +24,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <AuthSessionSync />
+      <PushForegroundListener />
       <PWARegister />
       <SplashScreen />
       <Suspense fallback={null}>
@@ -31,7 +33,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
         {showPublicChrome && <SearchDrawer />}
         {showPublicChrome && <IdleScreensaver />}
       </Suspense>
-      <Toaster richColors position="top-center" toastOptions={{ className: "jokaflix-toast" }} />
+      <Toaster position="bottom-right" toastOptions={{ className: "jokaflix-toast", duration: 3400, style: { background: "#171113", color: "#fff", border: "1px solid rgba(229,9,20,.38)", width: "min(380px, calc(100vw - 32px))", minHeight: "64px", padding: "16px 18px", fontSize: "14px", lineHeight: 1.4 }, iconTheme: { primary: "#ef1725", secondary: "#fff" } }} />
       <Suspense fallback={null}>{children}</Suspense>
     </>
   );

@@ -53,6 +53,9 @@ export const auth = betterAuth({
   baseURL,
   database: pool,
   trustedOrigins: authOrigins,
+  socialProviders: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+    ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET } }
+    : {},
   user: {
     additionalFields: {
       nationality: {
@@ -105,7 +108,7 @@ export const auth = betterAuth({
       allowedAttempts: 5,
       overrideDefaultEmailVerification: true,
       async sendVerificationOTP({ email, otp, type }) {
-        const template = verificationEmailTemplate({ otp, type });
+        const template = verificationEmailTemplate({ otp, email, type });
         const subject =
           type === "sign-in"
             ? "Your JokaFlix sign-in code"

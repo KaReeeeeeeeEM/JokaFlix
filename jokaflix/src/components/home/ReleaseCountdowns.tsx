@@ -4,6 +4,7 @@ import * as React from "react";
 import { Bell, CalendarClock } from "lucide-react";
 import { MovieCard } from "../global/cards/MovieCard";
 import type { TrendingMovie } from "../../../types";
+import { FlipClockValue } from "../global/FlipClockValue";
 
 export function ReleaseCountdown({ date }: { date?: string }) {
   const [now, setNow] = React.useState(0);
@@ -19,10 +20,8 @@ export function ReleaseCountdown({ date }: { date?: string }) {
   const hours = Math.floor((remaining % 86400) / 3600);
   const minutes = Math.floor((remaining % 3600) / 60);
   const seconds = remaining % 60;
-  const formatted = now && target > now
-    ? `${days}d ${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s`
-    : "Out now";
-  return <span className="release-countdown-hover detail-release-countdown" aria-label={target > now ? `Releases in ${formatted}` : "Released"}><CalendarClock size={16} /><span>{formatted}</span></span>;
+  const formatted = `${days} days ${hours} hours ${minutes} minutes ${seconds} seconds`;
+  return <span className="release-countdown-hover detail-release-countdown" aria-label={target > now ? `Releases in ${formatted}` : "Released"}><CalendarClock size={16} />{target > now ? <span className="detail-release-units">{[[days, "d"], [hours, "h"], [minutes, "m"], [seconds, "s"]].map(([value, label]) => <span className="detail-release-unit" key={label as string}><FlipClockValue value={value as number} minDigits={label === "d" ? 1 : 2} /><small>{label}</small></span>)}</span> : <span>Out now</span>}</span>;
 }
 
 export default function ReleaseCountdowns() {

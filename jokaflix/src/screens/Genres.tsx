@@ -51,7 +51,7 @@ export default function GenresPage() {
 
       <section className="genre-card-grid">
         {genresLoading
-          ? Array.from({ length: 8 }).map((_, index) => <Skeleton className="h-64 rounded-3xl" key={index} />)
+          ? <Skeleton className="h-64 rounded-3xl genre-card-loader" />
           : genreSamples.map((genre) => (
               <Link
                 href={`/genres/${genre.id}?name=${encodeURIComponent(genre.name)}`}
@@ -241,9 +241,7 @@ export function GenreDetailPage() {
             )
           )}
           {loading &&
-            Array.from({ length: page === 1 ? 10 : 5 }).map((_, index) => (
-              <Skeleton key={`${activeTab}-loading-${page}-${index}`} className="movies-card-skeleton" />
-            ))}
+            <Skeleton className="movies-card-skeleton movies-grid-loader" />}
         </div>
 
         {!loading && !error && items.length === 0 && (

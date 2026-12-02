@@ -3,7 +3,8 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useFetch } from "../../../api";
-import { MediaCardSkeleton, MovieCard } from "../cards/MovieCard";
+import { MovieCard } from "../cards/MovieCard";
+import { Ripple } from "../../ui/ripple";
 import type { TrendingMovie } from "../../../../types";
 
 export default function PersonalizedRecommendations({ placement = "home" }: { placement?: "home" | "profile" }) {
@@ -70,9 +71,7 @@ export default function PersonalizedRecommendations({ placement = "home" }: { pl
       </div>
       <div className="movie-strip for-you-strip" ref={trackRef}>
         {loading
-          ? Array.from({ length: 8 }).map((_, index) => (
-              <MediaCardSkeleton key={`for-you-loading-${index}`} index={index} active={index === 0} />
-            ))
+          ? <div className="horizontal-rail-loader" role="status" aria-label="Loading recommendations"><Ripple /></div>
           : recommendations.slice(0, 18).map((movie, index) => (
               <MovieCard key={`${movie.media_type || "movie"}-${movie.id}`} movie={movie} index={index} active={index === 0} source="For You" />
             ))}
