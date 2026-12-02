@@ -155,12 +155,18 @@ export async function tmdbFetch<T>(path: string): Promise<T | null> {
   if (!tmdbApiKey) return null;
 
   const separator = path.includes("?") ? "&" : "?";
-  const response = await fetch(`https://api.themoviedb.org/3${path}${separator}api_key=${tmdbApiKey}`, {
-    next: { revalidate: 60 * 60 * 12 },
-  });
+  try {
+    const response = await fetch(`https://api.themoviedb.org/3${path}${separator}api_key=${tmdbApiKey}`, {
+      next: { revalidate: 60 * 60 * 12 },
+    });
 
-  if (!response.ok) return null;
-  return (await response.json()) as T;
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    // Metadata enrichment should never take a title page down when TMDB is
+    // temporarily unreachable or returns an invalid response.
+    return null;
+  }
 }
 
 export function tmdbImage(path?: string | null, size = "w780") {
