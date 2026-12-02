@@ -3,10 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, CheckCircle2, ChevronLeft, Eye, EyeOff, Loader2, Mail, RotateCcw, ShieldCheck, X } from "lucide-react";
-import { toast } from "sonner";
+import { Check, CheckCircle2, ChevronLeft, Eye, EyeOff, KeyRound, Mail, RotateCcw, X } from "lucide-react";
+import { DashRing } from "../ui/dash-ring";
+import { toast } from "react-hot-toast";
 import { Button } from "../ui/button";
-import { authSlides } from "./auth-slides";
+import BrandMark from "../brand/BrandMark";
 
 const passwordRequirements = [
   { id: "length", label: "At least 10 characters", test: (password: string) => password.length >= 10 },
@@ -50,7 +51,6 @@ async function authFetch(path: string, body: Record<string, unknown>) {
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
-  const [activeSlide, setActiveSlide] = React.useState(0);
   const [step, setStep] = React.useState<"email" | "verify" | "password" | "done">("email");
   const [email, setEmail] = React.useState("");
   const [otp, setOtp] = React.useState("");
@@ -74,13 +74,6 @@ export default function ForgotPasswordPage() {
   }));
   const passwordsMatch = password.length > 0 && password === confirmPassword;
   const canReset = score >= 4 && passwordsMatch;
-
-  React.useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveSlide((current) => (current + 1) % authSlides.length);
-    }, 4200);
-    return () => window.clearInterval(timer);
-  }, []);
 
   React.useEffect(() => {
     if (!resendRemaining && !holdRemaining) return;
@@ -179,7 +172,7 @@ export default function ForgotPasswordPage() {
         registerFailedCodeAttempt();
         setOtp("");
         setStep("verify");
-        toast.error("That reset code is not valid or has expired. Enter the latest code from your email.");
+        toast.error("That code expired. Request a new one.");
         return;
       }
 
@@ -193,6 +186,7 @@ export default function ForgotPasswordPage() {
     <main className="auth-page">
       <section className="auth-page-shell reveal-up">
         <div className="auth-form-panel is-forgot">
+          <Link className="auth-page-brand" href="/" aria-label="JokaFlix home"><BrandMark size={48} priority /></Link>
           <div className="auth-copy">
             <p>Password recovery</p>
             <h1>{step === "done" ? "Password reset" : "Forgot password"}</h1>
@@ -210,11 +204,11 @@ export default function ForgotPasswordPage() {
           {step === "email" && (
             <>
               <label className="auth-field">
-                <span>Email</span>
+                <span>What email do you use?</span>
                 <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@email.com" />
               </label>
               <Button className="auth-primary-button" onClick={requestCode} disabled={loading}>
-                {loading ? <Loader2 className="animate-spin" /> : <Mail />}
+                {loading ? <DashRing className="button-dash-ring" /> : <Mail />}
                 Send reset code
               </Button>
             </>
@@ -223,7 +217,7 @@ export default function ForgotPasswordPage() {
           {step === "verify" && (
             <>
               <label className="auth-field">
-                <span>Verification code</span>
+                <span>What code did we send you?</span>
                 <input
                   className="auth-otp-input"
                   inputMode="numeric"
@@ -237,7 +231,7 @@ export default function ForgotPasswordPage() {
                 <div className="auth-otp-status">
                   {holdRemaining > 0 ? (
                     <>
-                      <ShieldCheck />
+                      <KeyRound />
                       Try again in {holdRemaining}s
                     </>
                   ) : cleanOtp.length === 6 ? (
@@ -270,7 +264,7 @@ export default function ForgotPasswordPage() {
           {step === "password" && (
             <>
               <label className="auth-field">
-                <span>New password</span>
+                <span>Choose a new password</span>
                 <div className="auth-password-row">
                   <input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Use a strong password" />
                   <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label="Toggle password visibility">
@@ -287,7 +281,7 @@ export default function ForgotPasswordPage() {
                 </div>
               </label>
               <label className="auth-field">
-                <span>Confirm password</span>
+                <span>Type it one more time</span>
                 <div className="auth-password-row">
                   <input type={showPassword ? "text" : "password"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Repeat new password" />
                   <CheckCircle2 className={passwordsMatch ? "auth-confirm-icon is-valid" : "auth-confirm-icon"} />
@@ -300,7 +294,7 @@ export default function ForgotPasswordPage() {
                   Back
                 </Button>
                 <Button className="auth-primary-button" onClick={resetPassword} disabled={loading || !canReset}>
-                  {loading ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
+                  {loading ? <DashRing className="button-dash-ring" /> : <KeyRound />}
                   Reset password
                 </Button>
               </div>
@@ -310,7 +304,7 @@ export default function ForgotPasswordPage() {
           {step === "done" && (
             <>
               <div className="auth-success-panel">
-                <ShieldCheck />
+                <CheckCircle2 />
                 <span>Your JokaFlix password has been updated.</span>
               </div>
               <Button className="auth-primary-button" onClick={() => router.push("/signin")}>
@@ -325,18 +319,10 @@ export default function ForgotPasswordPage() {
           </p>
         </div>
 
-        <aside className="auth-carousel-panel" aria-label="JokaFlix account recovery">
-          {authSlides.map((slide, index) => (
-            <article className={`auth-carousel-slide ${index === activeSlide ? "is-active" : ""}`} key={slide.image}>
-              <img src={slide.image} alt="" className="auth-carousel-bg" />
-              <img src={slide.poster} alt="" className="auth-floating-poster" />
-            </article>
-          ))}
-          <div className="auth-carousel-dots">
-            {authSlides.map((slide, index) => (
-              <button type="button" aria-label={`Show carousel image ${index + 1}`} className={index === activeSlide ? "is-active" : ""} key={slide.image} onClick={() => setActiveSlide(index)} />
-            ))}
-          </div>
+        <aside className="auth-carousel-panel" aria-label="A secure way back to JokaFlix">
+          <img src="/illustrations/auth-recovery.jpg" alt="A movie fan securely resetting their account password" className="auth-carousel-bg" />
+          <div className="auth-carousel-copy"><p className="auth-carousel-kicker">YOUR ACCOUNT, YOUR STORIES</p><h2>Back to movie night.</h2><p>Reset your password securely and pick up right where your watchlist left off.</p></div>
+          <span className="auth-legal-note">© 2026 JokaFlix. All stories welcome.</span>
         </aside>
       </section>
     </main>

@@ -133,9 +133,7 @@ export default function SeriesPage() {
             <SeriesCard key={`${activeTab}-${show.id}`} movie={show} source={tabs.find((tab) => tab.id === activeTab)?.label || "Series"} />
           ))}
           {loading &&
-            Array.from({ length: page === 1 ? 10 : 5 }).map((_, index) => (
-              <Skeleton key={`${activeTab}-loading-${page}-${index}`} className="movies-card-skeleton" />
-            ))}
+            <Skeleton className="movies-card-skeleton movies-grid-loader" />}
         </div>
 
         {error && <p className="movies-page-error">{error}</p>}

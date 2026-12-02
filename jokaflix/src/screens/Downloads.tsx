@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { ArrowLeft, Copy, Download, HardDrive, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, Copy, Download, HardDrive } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { useFetch } from "../api";
 
 type DownloadOption = {
@@ -11,6 +11,15 @@ type DownloadOption = {
   label: string;
   size: string;
   note: string;
+};
+
+type DownloadTitle = {
+  name?: string;
+  title?: string;
+  first_air_date?: string;
+  release_date?: string;
+  backdrop_path?: string | null;
+  poster_path?: string | null;
 };
 
 const options: DownloadOption[] = [
@@ -45,7 +54,7 @@ export default function DownloadsPage() {
   const titleKey = isSeries ? "name" : "title";
   const dateKey = isSeries ? "first_air_date" : "release_date";
 
-  const { data, loading } = useFetch<any>(
+  const { data, loading } = useFetch<DownloadTitle>(
     {
       url: `https://api.themoviedb.org/3/${apiType}/${id}?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}`,
     },

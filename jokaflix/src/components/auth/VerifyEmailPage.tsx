@@ -3,9 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, MailCheck, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
-import { authSlides } from "./auth-slides";
+import { MailCheck, RotateCcw } from "lucide-react";
+import { DashRing } from "../ui/dash-ring";
+import { toast } from "react-hot-toast";
+import BrandMark from "../brand/BrandMark";
 
 async function authFetch(path: string, body: Record<string, unknown>) {
   const response = await fetch(`/api/auth${path}`, {
@@ -29,18 +30,10 @@ export default function VerifyEmailPage() {
   const [otp, setOtp] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [resending, setResending] = React.useState(false);
-  const [activeSlide, setActiveSlide] = React.useState(0);
   const submittedOtpRef = React.useRef("");
 
   const cleanEmail = email.trim();
   const cleanOtp = otp.replace(/\D/g, "").slice(0, 6);
-
-  React.useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveSlide((current) => (current + 1) % authSlides.length);
-    }, 4200);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const verify = React.useCallback(async (code: string) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -55,9 +48,7 @@ export default function VerifyEmailPage() {
     setLoading(true);
     try {
       await authFetch("/email-otp/verify-email", { email: cleanEmail, otp: code });
-      toast.success("Email verified", {
-        description: "You can now sign in to JokaFlix.",
-      });
+      toast.success("Email verified. You can sign in.");
       router.push("/signin");
     } catch (error) {
       submittedOtpRef.current = "";
@@ -87,9 +78,7 @@ export default function VerifyEmailPage() {
     setResending(true);
     try {
       await authFetch("/email-otp/send-verification-otp", { email: cleanEmail, type: "email-verification" });
-      toast.success("New code sent", {
-        description: "Check your inbox for the latest OTP.",
-      });
+      toast.success("New code sent. Check your inbox.");
       setOtp("");
       submittedOtpRef.current = "";
     } catch (error) {
@@ -103,6 +92,7 @@ export default function VerifyEmailPage() {
     <main className="auth-page">
       <section className="auth-page-shell reveal-up">
         <div className="auth-form-panel is-otp">
+          <Link className="auth-page-brand" href="/" aria-label="JokaFlix home"><BrandMark size={48} priority /></Link>
           <div className="auth-otp-icon">
             <MailCheck />
           </div>
@@ -115,7 +105,7 @@ export default function VerifyEmailPage() {
 
           <div className="auth-otp-fields">
             <label className="auth-field">
-              <span>Verification code</span>
+              <span>What code did we send you?</span>
               <input
                 value={cleanOtp}
                 onChange={handleOtpChange}
@@ -130,13 +120,13 @@ export default function VerifyEmailPage() {
           <div className="auth-otp-actions">
             {loading ? (
               <div className="auth-otp-status" aria-live="polite">
-                <Loader2 className="animate-spin" />
+                <DashRing className="button-dash-ring" />
                 Verifying code
               </div>
             ) : null}
 
             <button className="auth-otp-resend" type="button" onClick={resend} disabled={resending}>
-              {resending ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+              {resending ? <DashRing className="button-dash-ring" /> : <RotateCcw />}
               Send a new code
             </button>
           </div>
@@ -147,18 +137,10 @@ export default function VerifyEmailPage() {
           </p>
         </div>
 
-        <aside className="auth-carousel-panel" aria-label="JokaFlix account benefits">
-          {authSlides.map((slide, index) => (
-            <article className={`auth-carousel-slide ${index === activeSlide ? "is-active" : ""}`} key={slide.image}>
-              <img src={slide.image} alt="" className="auth-carousel-bg" />
-              <img src={slide.poster} alt="" className="auth-floating-poster" />
-            </article>
-          ))}
-          <div className="auth-carousel-dots">
-            {authSlides.map((slide, index) => (
-              <button type="button" aria-label={`Show carousel image ${index + 1}`} className={index === activeSlide ? "is-active" : ""} key={slide.image} onClick={() => setActiveSlide(index)} />
-            ))}
-          </div>
+        <aside className="auth-carousel-panel" aria-label="Confirm your JokaFlix account">
+          <img src="/illustrations/auth-verification.jpg" alt="A movie fan checking a verification message on their phone" className="auth-carousel-bg" />
+          <div className="auth-carousel-copy"><p className="auth-carousel-kicker">ONE QUICK CHECK</p><h2>Then you’re in.</h2><p>Verify your email to keep your ratings, saved releases, and watchlist in sync.</p></div>
+          <span className="auth-legal-note">© 2026 JokaFlix. All stories welcome.</span>
         </aside>
       </section>
     </main>

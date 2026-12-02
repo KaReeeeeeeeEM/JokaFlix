@@ -5,12 +5,19 @@ import Link from "next/link";
 import { Film, Tv } from "lucide-react";
 import { useFetch } from "../../api";
 import type { TrendingMovie } from "../../../types";
-import { MediaCardSkeleton, MovieCard } from "../global/cards/MovieCard";
+import { MovieCard } from "../global/cards/MovieCard";
+import { Ripple } from "../ui/ripple";
 
 type MediaKind = "movie" | "tv";
 
 export default function TonightPicks() {
   const [kind, setKind] = React.useState<MediaKind>("movie");
+  const [period, setPeriod] = React.useState(() => new Date().getHours());
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setPeriod(new Date().getHours()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const watchPrompt = period < 5 ? "What are we watching late tonight?" : period < 12 ? "What are we watching this morning?" : period < 17 ? "What are we watching this afternoon?" : period < 21 ? "What are we watching this evening?" : "What are we watching tonight?";
   const endpoint = kind === "movie" ? "movie/now_playing" : "tv/on_the_air";
   const { data, loading } = useFetch<{ results: TrendingMovie[] }>({
     url: `https://api.themoviedb.org/3/${endpoint}?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&page=1`,
@@ -22,7 +29,7 @@ export default function TonightPicks() {
       <div className="tonight-picks-intro">
         <div>
           <p className="section-kicker">A good place to start</p>
-          <h2 id="tonight-picks-title">What are we watching tonight?</h2>
+          <h2 id="tonight-picks-title">{watchPrompt}</h2>
           <p>Fresh picks for your next movie night or series binge.</p>
         </div>
         <div className="tonight-picks-switch" role="tablist" aria-label="Choose what to watch">
@@ -36,7 +43,7 @@ export default function TonightPicks() {
       </div>
       <div className="tonight-picks-rail">
         {loading
-          ? Array.from({ length: 5 }).map((_, index) => <div className="tonight-pick-card" key={index}><MediaCardSkeleton /></div>)
+          ? <div className="horizontal-rail-loader" role="status" aria-label="Loading picks"><Ripple /></div>
           : picks.slice(0, 10).map((item) => (
               <div className="tonight-pick-card" key={item.id}>
                 <MovieCard movie={{ ...item, media_type: kind }} source={kind === "movie" ? "Tonight’s Picks" : "Series to Start"} />

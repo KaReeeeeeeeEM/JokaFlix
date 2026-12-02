@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import { Card } from "../../ui/card";
+import { Ripple } from "../../ui/ripple";
 import type { TrendingMovie } from "../../../../types";
 import Link from "next/link";
 import { CalendarClock, Play } from "lucide-react";
 import { trackAnalyticsEvent } from "../../../lib/analytics-client";
+import { FlipClockValue } from "../FlipClockValue";
 
 function ReleaseTimer({ date }: { date: string }) {
   const [now, setNow] = React.useState(0);
@@ -25,7 +27,7 @@ function ReleaseTimer({ date }: { date: string }) {
   ];
 
   return <span className="movie-card-release-timer" aria-label={`Releases in ${units.map((unit) => `${unit.value} ${unit.label === "D" ? "days" : unit.label === "H" ? "hours" : unit.label === "M" ? "minutes" : "seconds"}`).join(", ")}`}>
-    <span className="movie-card-release-units">{units.map(({ value, label }) => <span className="movie-card-release-unit" key={label}><strong>{String(value).padStart(label === "D" ? 1 : 2, "0")}</strong><small>{label}</small></span>)}</span>
+    <span className="movie-card-release-units">{units.map(({ value, label }) => <span className="movie-card-release-unit" key={label}><strong><FlipClockValue value={value} minDigits={label === "D" ? 1 : 2} /></strong><small>{label}</small></span>)}</span>
   </span>;
 }
 
@@ -34,13 +36,17 @@ type MovieCardProps = {
   index?: number;
   active?: boolean;
   source?: string;
+  onNavigate?: () => void;
+  hrefOverride?: string;
+  subtitle?: string;
+  progress?: number;
 };
 
-export function MovieCard({ movie, index, active = false, source }: MovieCardProps) {
+export function MovieCard({ movie, index, active = false, source, onNavigate, hrefOverride, subtitle, progress }: MovieCardProps) {
   const poster = movie.backdrop_path || movie.poster_path;
   const title = movie.title || movie.name || "Untitled";
   const isSeries = movie.media_type === "tv" || !!movie.first_air_date;
-  const href = isSeries ? `/series/${movie.id}` : `/movie/${movie.id}`;
+  const href = hrefOverride || (isSeries ? `/series/${movie.id}` : `/movie/${movie.id}`);
   const year = (movie.release_date || movie.first_air_date)?.slice(0, 4);
   const summary = movie.overview || "Stream the latest from JokaFlix.";
   const mediaType = isSeries ? "tv" : "movie";
@@ -51,8 +57,8 @@ export function MovieCard({ movie, index, active = false, source }: MovieCardPro
   return (
     <Link
       href={href}
-      aria-label={`Open details for ${title}`}
-      className={`movie-card-link block ${active ? "is-mobile-active" : ""} ${source === "Trending Movies" ? "is-ranked" : ""}`}
+      aria-label={`${hrefOverride ? "Resume watching" : "Open details for"} ${title}`}
+      className={`movie-card-link block ${active ? "is-mobile-active" : ""} ${source === "Trending Movies" ? "is-ranked" : ""} ${source === "Continue Watching" ? "continue-movie-card" : ""}`}
       onClick={() => {
         trackAnalyticsEvent({
           eventType: "movie_click",
@@ -62,6 +68,7 @@ export function MovieCard({ movie, index, active = false, source }: MovieCardPro
           category,
           metadata: { source: category },
         });
+        onNavigate?.();
       }}
     >
       <Card className="movie-card group relative overflow-hidden border border-white/10 bg-neutral-950 py-0 shadow-2xl shadow-black/30">
@@ -82,8 +89,9 @@ export function MovieCard({ movie, index, active = false, source }: MovieCardPro
         <div className="movie-card-body">
           <span className="movie-card-genre">{isSeries ? "Series" : "Movie"}{year ? ` · ${year}` : ""}</span>
           <h3>{title}</h3>
-          <p>{summary}</p>
+          <p>{subtitle || summary}</p>
         </div>
+        {typeof progress === "number" && <span className="movie-card-progress" role="progressbar" aria-label="Watch progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.max(0, Math.min(progress, 1)) * 100)}><span style={{ transform: `scaleX(${Math.max(0, Math.min(progress, 1))})` }} /></span>}
         <span className="movie-card-play" aria-hidden="true">
           {upcoming ? <CalendarClock size={20} /> : <Play size={20} fill="currentColor" />}
         </span>
@@ -103,14 +111,7 @@ export function MediaCardSkeleton({ index, active = false, ranked = false }: Med
     <div className={`movie-card-link block ${active ? "is-mobile-active" : ""}`} aria-hidden="true">
       <Card className="movie-card movie-card-skeleton group relative overflow-hidden border border-white/10 bg-neutral-950 py-0 shadow-2xl shadow-black/30">
         {ranked && typeof index === "number" && <span className="movie-card-count">{String(index + 1).padStart(2, "0")}</span>}
-        <span className="movie-card-shade" />
-        <div className="movie-card-body">
-          <span className="skeleton-token movie-card-skeleton-genre" />
-          <span className="skeleton-token movie-card-skeleton-title" />
-          <span className="skeleton-token movie-card-skeleton-copy" />
-          <span className="skeleton-token movie-card-skeleton-copy is-short" />
-        </div>
-        <span className="movie-card-play movie-card-skeleton-play" />
+        <Ripple className="movie-card-ripple" />
       </Card>
     </div>
   );

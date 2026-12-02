@@ -2,9 +2,9 @@
 
 import React from "react";
 import { useFetch } from "../../../api";
-import { MediaCardSkeleton, MovieCard } from "../cards/MovieCard";
+import { MovieCard } from "../cards/MovieCard";
 import { Button } from "../../ui/button";
-import { Skeleton } from "../../ui/skeleton";
+import { Ripple } from "../../ui/ripple";
 import type { TrendingMovie } from "../../../../types";
 import { trackAnalyticsEvent } from "../../../lib/analytics-client";
 
@@ -45,9 +45,7 @@ export default function Categories() {
       </div>
       <div className="home-genre-pills" role="tablist" aria-label="Movie genres">
         {genresLoading
-          ? Array.from({ length: 8 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 bg-gray-800 rounded w-28" />
-            ))
+          ? <div className="home-genre-loading" role="status" aria-label="Loading genres"><Ripple /></div>
           : genres.map((genre) => (
               <Button
                 key={genre.id}
@@ -76,11 +74,7 @@ export default function Categories() {
         </div>
         <div className="home-category-movies">
           {moviesLoading || !selectedGenre
-            ? Array.from({ length: 6 }).map((_, index) => (
-                <div className="home-category-movie" key={index}>
-                  <MediaCardSkeleton />
-                </div>
-              ))
+            ? <div className="home-category-loader" role="status" aria-label="Loading movies"><Ripple /></div>
             : movies.slice(0, 12).map((movie) => (
                 <div className="home-category-movie" key={movie.id}>
                   <MovieCard movie={movie} source={selectedGenre.name} />

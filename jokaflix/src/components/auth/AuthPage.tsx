@@ -4,12 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getCountryDataList } from "countries-list";
-import { Bookmark, Check, CheckCircle2, ChevronDown, ChevronLeft, Clapperboard, Eye, EyeOff, Heart, KeyRound, Loader2, LogIn, Play, UserPlus, X } from "lucide-react";
-import { toast } from "sonner";
+import { Check, CheckCircle2, ChevronDown, ChevronLeft, Eye, EyeOff, KeyRound, LogIn, UserPlus, X } from "lucide-react";
+import { DashRing } from "../ui/dash-ring";
+import { toast } from "react-hot-toast";
 import { Button } from "../ui/button";
 import { authClient } from "../../lib/auth-client";
 import { notifyAuthChanged } from "../../lib/auth-events";
-import { authSlides } from "./auth-slides";
 import BrandMark from "../brand/BrandMark";
 import {
   DropdownMenu,
@@ -112,26 +112,24 @@ function signInErrorMessage(error: unknown, usingEmail: boolean) {
   }
 
   if (raw.includes("invalid_email_or_password") || raw.includes("invalid_username_or_password") || raw.includes("invalid email or password") || raw.includes("invalid username or password")) {
-    return usingEmail
-      ? "That email and password do not match. Use the newest password from your reset, or request a fresh reset code."
-      : "That username and password do not match. Try the email address for this account, or reset the password again.";
+    return usingEmail ? "Email and password don’t match. Try again or reset your password." : "Username and password don’t match. Try again or reset your password.";
   }
 
   if (raw.includes("email_not_verified") || raw.includes("email not verified")) {
     return usingEmail
-      ? "Your email is not verified yet. Enter the OTP we sent to activate your account."
-      : "Your email is not verified yet. Sign in with your email so we can take you to verification.";
+      ? "Verify your email first. Check your inbox for the code."
+      : "Sign in with your email to verify your account.";
   }
 
   if (raw.includes("failed_to_create_session") || raw.includes("failed_to_get_session")) {
-    return "Your password was accepted, but your session could not start. Refresh the page and try again.";
+    return "We couldn’t start your session. Please try again.";
   }
 
   if (error.status >= 500) {
-    return "JokaFlix cannot reach the account database right now. Your password may be correct, but sign-in cannot finish until the connection is back.";
+    return "Sign-in is unavailable right now. Please try again shortly.";
   }
 
-  return error.message || "Unable to sign in right now. Please try again.";
+  return "Unable to sign in. Check your details and try again.";
 }
 
 function usernameSuggestions(name: string, email: string) {
@@ -166,8 +164,8 @@ function AuthDropdown({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="auth-field">
-      <span>{label}</span>
+      <label className="auth-field">
+        <span>{label}</span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" className="auth-dropdown-trigger">
@@ -193,7 +191,6 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const session = authClient.useSession();
-  const [activeSlide, setActiveSlide] = React.useState(0);
   const [showPassword, setShowPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [usernameAvailable, setUsernameAvailable] = React.useState<boolean | null>(null);
@@ -232,13 +229,6 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 
     throw new Error("Signed in, but your session is still starting. Please try again.");
   }, [session]);
-
-  React.useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveSlide((current) => (current + 1) % authSlides.length);
-    }, 4200);
-    return () => window.clearInterval(timer);
-  }, []);
 
   React.useEffect(() => {
     if (!session.data?.user) return;
@@ -382,9 +372,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
         gender: form.gender,
         callbackURL: "/profile",
       });
-      toast.success("Check your email for the code", {
-        description: "Enter the OTP to verify your account.",
-      });
+      toast.success("Code sent. Check your inbox.");
       router.push(`/verify-email?email=${encodeURIComponent(form.email.trim())}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to create account");
@@ -410,13 +398,23 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
     }
   };
 
+  const signInWithGoogle = async () => {
+    setLoading(true);
+    try {
+      const result = await authClient.signIn.social({ provider: "google", callbackURL: nextPath });
+      if (result.error) throw new Error(result.error.message || "Google sign-in could not start");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Google sign-in could not start");
+      setLoading(false);
+    }
+  };
+
   return (
     <main className="auth-page">
       <section className="auth-page-shell reveal-up">
         <div className={`auth-form-panel ${isSignUp ? "is-signup" : "is-signin"}`}>
           <Link className="auth-page-brand" href="/" aria-label="JokaFlix home">
             <BrandMark size={48} priority />
-            <span>JokaFlix</span>
           </Link>
           <div className="auth-copy">
             <p>{isSignUp ? "Start your account" : "Welcome back"}</p>
@@ -440,11 +438,11 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           {!isSignUp ? (
             <>
               <label className="auth-field">
-                <span>Email or username</span>
+                <span>What email or username do you use?</span>
                 <input value={form.email} onChange={update("email")} placeholder="you@email.com or username" />
               </label>
               <label className="auth-field">
-                <span>Password</span>
+                <span>Your password</span>
                 <div className="auth-password-row">
                   <input type={showPassword ? "text" : "password"} value={form.password} onChange={update("password")} placeholder="Use a strong password" />
                   <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label="Toggle password visibility">
@@ -459,23 +457,23 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           ) : signupStep === 1 ? (
             <>
               <label className="auth-field">
-                <span>Name</span>
+                <span>What should we call you?</span>
                 <input value={form.name} onChange={update("name")} placeholder="Your full name" />
               </label>
               <label className="auth-field">
-                <span>Email</span>
+                <span>What email do you use?</span>
                 <input value={form.email} onChange={update("email")} placeholder="you@email.com" />
               </label>
             </>
           ) : signupStep === 2 ? (
             <div className="auth-select-grid">
-              <AuthDropdown label="Nationality" value={form.nationality} options={countries} onChange={(value) => setField("nationality", value)} />
-              <AuthDropdown label="Gender" value={form.gender} options={genders} onChange={(value) => setField("gender", value)} />
+              <AuthDropdown label="Where do you call home?" value={form.nationality} options={countries} onChange={(value) => setField("nationality", value)} />
+              <AuthDropdown label="How do you identify?" value={form.gender} options={genders} onChange={(value) => setField("gender", value)} />
             </div>
           ) : (
             <>
               <label className="auth-field">
-                <span>Username</span>
+                <span>What should your JokaFlix handle be?</span>
                 <input value={form.username} onChange={(event) => setField("username", normalizeUsername(event.target.value))} placeholder="jokafan" />
                 <div className="auth-username-suggestions" aria-label="Username suggestions">
                   {suggestions.map((suggestion) => (
@@ -527,13 +525,13 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                 </Button>
               )}
               <Button className="auth-primary-button" onClick={signupStep === 3 ? signUp : nextSignupStep} disabled={loading || (signupStep === 3 && !canContinueSignup())}>
-                {loading ? <Loader2 className="animate-spin" /> : signupStep === 3 ? <UserPlus /> : null}
+                {loading ? <DashRing className="button-dash-ring" /> : signupStep === 3 ? <UserPlus /> : null}
                 {signupStep === 3 ? "Create account" : "Continue"}
               </Button>
             </div>
           ) : (
             <Button className="auth-primary-button" onClick={signIn} disabled={loading}>
-              {loading ? <Loader2 className="animate-spin" /> : <LogIn />}
+              {loading ? <DashRing className="button-dash-ring" /> : <LogIn />}
               Sign in
             </Button>
           )}
@@ -545,34 +543,25 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
             </Button>
           )}
 
+          <Button variant="ghost" className="auth-google-button" onClick={signInWithGoogle} disabled={loading || process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED !== "true"}>
+            <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.8 6-14.8Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.7-5c-1.9 1.3-4.2 2-6.8 2-5.2 0-9.5-3.5-11.1-8.2H6v5.2A20 20 0 0 0 24 44Z"/><path fill="#4A90E2" d="M12.9 28a12 12 0 0 1 0-7.9v-5.2H6a20 20 0 0 0 0 18.3l6.9-5.2Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 6 14.9l6.9 5.2C14.5 15.5 18.8 12 24 12Z"/></svg>
+            Continue with Google
+          </Button>
+
           <p className="auth-switch-copy">
             {isSignUp ? "Already have an account?" : "Don't have an account?"}
             <Link href={isSignUp ? "/signin" : "/signup"}>{isSignUp ? "Sign in" : "Get access"}</Link>
           </p>
         </div>
 
-        <aside className="auth-carousel-panel" aria-label="JokaFlix account benefits">
-          {authSlides.map((slide, index) => (
-            <article className={`auth-carousel-slide ${index === activeSlide ? "is-active" : ""}`} key={slide.image}>
-              <img src={slide.image} alt="" className="auth-carousel-bg" />
-              <img src={slide.poster} alt="" className="auth-floating-poster" />
-            </article>
-          ))}
+        <aside className={`auth-carousel-panel ${isSignUp ? "is-signup" : "is-signin"}`} aria-label="A warm welcome to JokaFlix">
+          <img src={isSignUp ? "/illustrations/auth-signup.jpg" : "/illustrations/auth-signin.jpg"} alt={isSignUp ? "Friends enjoying a movie night together" : "A movie fan enjoying a film at home"} className="auth-carousel-bg" />
           <div className="auth-carousel-copy">
-            <p className="auth-carousel-kicker"><Clapperboard /> Made for movie nights</p>
-            <h2>Your next story starts here.</h2>
-            <p>One account keeps every title, rating, and unfinished episode ready whenever you return.</p>
-            <div className="auth-feature-list" aria-label="Account features">
-              <span><Play /> Continue watching</span>
-              <span><Bookmark /> Build your list</span>
-              <span><Heart /> Personal picks</span>
-            </div>
+            <p className="auth-carousel-kicker">A GOOD PLACE FOR A GOOD STORY</p>
+            <h2>{isSignUp ? "Hello, movie lover." : "Welcome back to movie night."}</h2>
+            <p>{isSignUp ? "Build your watchlist, find new favorites, and keep every story close." : "Your watchlist, ratings, and next episode are right where you left them."}</p>
           </div>
-          <div className="auth-carousel-dots">
-            {authSlides.map((slide, index) => (
-              <button type="button" aria-label={`Show carousel image ${index + 1}`} className={index === activeSlide ? "is-active" : ""} key={slide.image} onClick={() => setActiveSlide(index)} />
-            ))}
-          </div>
+          <span className="auth-legal-note">© 2026 JokaFlix. All stories welcome.</span>
         </aside>
       </section>
     </main>

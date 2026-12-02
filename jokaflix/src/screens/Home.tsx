@@ -50,6 +50,8 @@ export default function Home() {
       <div className='app-ambient pointer-events-none fixed inset-0 z-0' />
       <div className='relative z-10'>
         <Hero />
+        <div className="jf-content-frame home-below-hero">
+        <TrendingMovies />
         <TonightPicks />
         <ReleaseCountdowns />
         {session.data?.user && (
@@ -63,10 +65,10 @@ export default function Home() {
         )}
         <section id='movies' className='jokaflix-catalog'>
           <PersonalizedRecommendations />
-          <TrendingMovies />
           <PopularMovies />
           <TVShows />
         </section>
+        </div>
       </div>
       {/* <BottyWidget botId='6968e1a8629bc8c27e18a5bf' apiUrl={bottyApiUrl} /> */}
     </main>

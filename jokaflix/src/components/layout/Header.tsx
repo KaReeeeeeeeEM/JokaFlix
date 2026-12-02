@@ -6,9 +6,13 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 import React from "react";
-import { Bookmark, Film, Grid3X3, Home, QrCode, Search, Tv, User, UsersRound, type LucideIcon } from "lucide-react";
+import { Bookmark, CalendarRange, Film, Grid3X3, Home, LogOut, QrCode, Search, Settings, Tv, User, UsersRound, type LucideIcon } from "lucide-react";
 import { authClient } from "../../lib/auth-client";
-import { AUTH_CHANGED_EVENT, type AuthChangeDetail } from "../../lib/auth-events";
+import { AUTH_CHANGED_EVENT, notifyAuthChanged, type AuthChangeDetail } from "../../lib/auth-events";
+import HolidayCountdown from "../global/HolidayCountdown";
+import { toast } from "react-hot-toast";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { DashRing } from "../ui/dash-ring";
 
 type AudioWindow = Window & {
   webkitAudioContext?: typeof AudioContext;
@@ -23,10 +27,27 @@ export default function Header() {
   const [qrOpen, setQROpen] = React.useState(false);
   const [isIsland, setIsIsland] = React.useState(false);
   const [profile, setProfile] = React.useState<{ avatar_url?: string | null } | null>(null);
+  const [isSigningOut, setIsSigningOut] = React.useState(false);
   const session = authClient.useSession();
   const user = session.data?.user as { name?: string | null; username?: string | null; email?: string | null; role?: string | null } | undefined;
   const displayName = user?.username || user?.name || user?.email || "JokaFlix user";
   const initials = displayName.trim().slice(0, 1).toUpperCase() || "J";
+  const seasonalMark = React.useMemo(() => {
+    const now = new Date();
+    if (now.getMonth() === 11 && now.getDate() === 9) return "🇹🇿";
+    if (now.getMonth() === 11 && now.getDate() >= 1 && now.getDate() <= 26) return "christmas";
+    if (now.getMonth() === 3 && now.getDate() === 26) return "🌿";
+    if (now.getMonth() === 4 && now.getDate() === 25) return "🌍";
+    try {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { month: "numeric", day: "numeric" }).formatToParts(now).map((part) => [part.type, part.value]));
+      if (parts.month === "9") return "☾";
+      if (parts.month === "10" && parts.day === "1") return "✦";
+    } catch { /* keep the standard navbar mark */ }
+    if (now.getMonth() === 9 && now.getDate() >= 25) return "🎃";
+    if (now.getMonth() === 1 && now.getDate() >= 12 && now.getDate() <= 14) return "♥";
+    if (now.getMonth() === 0 && now.getDate() <= 2) return "🎆";
+    return null;
+  }, []);
   const isNavActive = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/movies") return pathname === "/movies" || pathname.startsWith("/movies/") || pathname.startsWith("/movie/");
@@ -177,19 +198,37 @@ export default function Header() {
     router.push(user?.role === "superadmin" || user?.role === "admin" ? "/admin" : "/profile");
   };
 
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await authClient.signOut();
+      notifyAuthChanged({ signedOut: true, user: null, profile: null });
+      await session.refetch();
+      toast.success("Signed out");
+      router.replace("/");
+      router.refresh();
+    } catch {
+      toast.error("Could not sign out. Please try again.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
   const mobileLinks: { label: string; href: string; icon: LucideIcon }[] = [
     { label: "Home", href: "/", icon: Home },
     { label: "Movies", href: "/movies", icon: Film },
     { label: "Series", href: "/series", icon: Tv },
     { label: "Actors", href: "/actors", icon: UsersRound },
     { label: "Genres", href: "/genres", icon: Grid3X3 },
+    { label: "Time-Based", href: "/time-based", icon: CalendarRange },
   ];
 
   return (
     <>
       <header className={`site-header fixed left-0 right-0 top-0 z-30 mx-auto flex w-full items-center justify-between px-4 py-5 md:px-10 ${isIsland ? "is-island" : ""}`}>
         <Link className="header-brand" href="/" aria-label="JokaFlix home">
-          <BrandMark className="header-brand-mark" size={50} priority />
+          <div className="seasonal-brand-mark"><BrandMark className="header-brand-mark" size={50} priority />{seasonalMark && (seasonalMark === "christmas" ? <svg aria-hidden="true" className="seasonal-mark-accent seasonal-santa-hat" viewBox="0 0 32 26"><path d="M5 20C8 9 15 3 23 2c-1 7 1 12 5 17l-23 1Z" fill="#e50914" stroke="#fff" strokeWidth="1.7" strokeLinejoin="round"/><path d="M4 19c6 2 15 2 24-.5l1 3c-7 3-17 3-25 .2l0-2.7Z" fill="#fff"/><circle cx="24" cy="3" r="2.7" fill="#fff"/></svg> : <span aria-hidden="true" className={`seasonal-mark-accent ${seasonalMark === "🇹🇿" ? "is-flag" : ""}`}>{seasonalMark}</span>)}</div>
           <span>JokaFlix</span>
         </Link>
         <nav className="header-primary-nav hidden items-center rounded-full border border-[var(--app-border)] bg-[var(--app-panel)] p-1 text-xs font-semibold text-[var(--app-muted)] shadow-2xl shadow-black/10 backdrop-blur-xl lg:flex">
@@ -199,11 +238,13 @@ export default function Header() {
             ["Series", "/series"],
             ["Actors", "/actors"],
             ["Genres", "/genres"],
+            ["Time-Based", "/time-based"],
           ].map(([label, href]) => (
             <Link
               className={`header-primary-link rounded-full px-5 py-2 transition hover:text-[#e50914] ${
                 isNavActive(href) ? "bg-gradient-to-r from-[#b20710] to-[#e50914] text-white" : ""
               }`}
+              aria-current={isNavActive(href) ? "page" : undefined}
               href={href}
               key={label}
             >
@@ -212,6 +253,7 @@ export default function Header() {
           ))}
         </nav>
         <div className="header-actions flex items-center gap-2">
+          <HolidayCountdown />
           <Button variant="ghost" size="icon" onClick={handleSearch} className="header-icon-button" aria-label="Search">
             <Search />
           </Button>
@@ -220,21 +262,31 @@ export default function Header() {
               <Bookmark /> My List
             </Link>
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={openAccount}
-            className={`header-avatar-button ${session.data?.user ? "is-authenticated" : ""}`}
-            aria-label={session.data?.user ? "Account profile image" : "Sign in"}
-          >
-            {session.data?.user && profile?.avatar_url ? (
-              <img src={profile.avatar_url} alt="" />
-            ) : session.data?.user ? (
-              <span>{initials}</span>
-            ) : (
+          {session.data?.user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="header-avatar-button is-authenticated" aria-label="Account menu">
+                  {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : <span>{initials}</span>}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={10} className="header-account-menu">
+                <DropdownMenuLabel className="header-account-label">
+                  <span className="block">{displayName}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/profile"><Settings /> Settings</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={isSigningOut} onSelect={() => void handleSignOut()}>
+                  {isSigningOut ? <DashRing className="button-dash-ring" /> : <LogOut />} Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button variant="ghost" size="icon" onClick={openAccount} className="header-avatar-button" aria-label="Sign in">
               <User />
-            )}
-          </Button>
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -254,6 +306,7 @@ export default function Header() {
       </header>
       <Dialog open={qrOpen} onOpenChange={setQROpen}>
         <DialogContent className="flex flex-col items-center justify-center gap-4 rounded-lg border-[var(--app-border)] bg-[var(--app-panel-strong)] p-8">
+          <img src="/illustrations/modal-share.jpg" alt="Friends sharing a movie night" className="modal-illustration modal-illustration-share" />
           <DialogTitle>
             <span className="text-lg font-bold text-[#e50914]">Scan to visit JokaFlix</span>
           </DialogTitle>
@@ -271,12 +324,13 @@ export default function Header() {
           return (
             <Link
               className={`mobile-bottom-link ${isNavActive(href) ? "is-active" : ""}`}
+              aria-current={isNavActive(href) ? "page" : undefined}
               href={href}
               key={label}
               onClick={handleMobileNavFeedback}
             >
               <NavIcon className="h-5 w-5" />
-              <span>{label}</span>
+              <span>{label === "Time-Based" ? "Time" : label}</span>
             </Link>
           );
         })}

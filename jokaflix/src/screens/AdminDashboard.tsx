@@ -21,7 +21,6 @@ import {
   YAxis,
 } from "recharts";
 import {
-  Activity,
   BarChart3,
   Ban,
   BrainCircuit,
@@ -52,7 +51,8 @@ import {
   ScrollText,
   Search,
   Send,
-  ShieldCheck,
+  Activity,
+  BadgeCheck,
   Tags,
   Trash2,
   Trophy,
@@ -63,12 +63,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "react-hot-toast";
 import type { AdminUser } from "../lib/admin";
 import { authClient } from "../lib/auth-client";
 import { notifyAuthChanged } from "../lib/auth-events";
 import { ThemeToggle } from "../components/global/header/theme-toggle";
 import { Button } from "../components/ui/button";
+import { DashRing } from "../components/ui/dash-ring";
+import { Ripple } from "../components/ui/ripple";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -473,219 +475,11 @@ function useAnimatedPresence(open: boolean, delay = 260) {
   return present;
 }
 
-function SkeletonBlock({ className = "" }: { className?: string }) {
-  return <div className={`admin-console-skeleton ${className}`} aria-hidden="true" />;
-}
-
-function StatGridSkeleton() {
-  return (
-    <section className="admin-console-stat-grid" aria-label="Loading statistics">
-      {Array.from({ length: 4 }, (_, index) => (
-        <article className="admin-console-stat is-loading" key={index}>
-          <SkeletonBlock className="is-icon" />
-          <SkeletonBlock className="is-line" />
-          <SkeletonBlock className="is-value" />
-          <SkeletonBlock className="is-small" />
-        </article>
-      ))}
-    </section>
-  );
-}
-
-function PanelSkeleton({ wide = false, tall = false, rows = 0 }: { wide?: boolean; tall?: boolean; rows?: number }) {
-  return (
-    <article className={`admin-console-panel ${wide ? "is-wide" : ""}`}>
-      <SkeletonBlock className="is-heading" />
-      {rows ? <SkeletonRows count={rows} /> : <SkeletonBlock className={tall ? "is-chart-tall" : "is-chart"} />}
-    </article>
-  );
-}
-
-function SkeletonRows({ count = 5 }: { count?: number }) {
-  return (
-    <div className="admin-console-skeleton-rows">
-      {Array.from({ length: count }, (_, index) => (
-        <SkeletonBlock className="is-row" key={index} />
-      ))}
-    </div>
-  );
-}
-
-function TableSkeleton() {
-  return (
-    <div className="admin-console-table-wrap">
-      <table className="admin-console-table">
-        <thead>
-          <tr>{Array.from({ length: 6 }, (_, index) => <th key={index}><SkeletonBlock className="is-table-head" /></th>)}</tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: 6 }, (_, row) => (
-            <tr key={row}>{Array.from({ length: 6 }, (_, cell) => <td key={cell}><SkeletonBlock className="is-table-cell" /></td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function AdminPageSkeleton({ section }: { section: SectionId }) {
-  if (section === "ai") {
-    return (
-      <section className="admin-console-ai-page" aria-label="Loading AI Manager chat">
-        <header className="admin-console-ai-page-header">
-          <div><SkeletonBlock className="is-kicker" /></div>
-          <div className="admin-console-ai-context">
-            {Array.from({ length: 3 }, (_, index) => <SkeletonBlock className="is-context-chip" key={index} />)}
-          </div>
-        </header>
-        <div className="admin-console-ai-chat">
-          <div className="admin-console-chat-window">
-            <article className="admin-console-chat-bubble is-assistant">
-              <SkeletonBlock className="is-chat-label" />
-              <SkeletonBlock className="is-chat-line is-wide" />
-              <SkeletonBlock className="is-chat-line" />
-              <div className="admin-console-ai-suggestions">
-                {Array.from({ length: 3 }, (_, index) => <SkeletonBlock className="is-suggestion" key={index} />)}
-              </div>
-            </article>
-            <article className="admin-console-chat-bubble is-user">
-              <SkeletonBlock className="is-chat-line" />
-            </article>
-          </div>
-          <div className="admin-console-chat-composer">
-            <div className="admin-console-chat-composer-field">
-              <SkeletonBlock className="is-composer" />
-              <SkeletonBlock className="is-send" />
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  if (section === "users") {
-    return (
-      <>
-        <SkeletonBlock className="is-tabs" />
-        <StatGridSkeleton />
-        <section className="admin-console-grid">
-          <PanelSkeleton rows={5} />
-          <PanelSkeleton />
-          <PanelSkeleton wide />
-          <PanelSkeleton rows={4} />
-        </section>
-      </>
-    );
-  }
-
-  if (section === "content") {
-    return (
-      <section className="admin-console-grid">
-        <PanelSkeleton rows={5} />
-        <PanelSkeleton rows={5} />
-        <PanelSkeleton wide rows={6} />
-        <PanelSkeleton wide rows={2} />
-      </section>
-    );
-  }
-
-  if (section === "leaderboards") {
-    return (
-      <section className="admin-console-grid">
-        <article className="admin-console-panel is-wide">
-          <SkeletonBlock className="is-heading" />
-          <SkeletonBlock className="is-tabs" />
-          <div className="admin-console-leaderboard-layout">
-            <SkeletonRows count={5} />
-            <SkeletonBlock className="is-chart" />
-          </div>
-        </article>
-      </section>
-    );
-  }
-
-  if (section === "audit") {
-    return (
-      <section className="admin-console-grid">
-        <article className="admin-console-panel is-wide">
-          <SkeletonBlock className="is-heading" />
-          <div className="admin-console-skeleton-heatmap">
-            {Array.from({ length: 8 }, (_, row) => <SkeletonBlock className="is-heatmap-row" key={row} />)}
-          </div>
-        </article>
-        <article className="admin-console-panel is-wide">
-          <SkeletonBlock className="is-heading" />
-          <TableSkeleton />
-        </article>
-      </section>
-    );
-  }
-
-  if (section === "reports") {
-    return (
-      <>
-        <SkeletonBlock className="is-tabs" />
-        <StatGridSkeleton />
-        <section className="admin-console-grid">
-          <article className="admin-console-panel is-wide">
-            <SkeletonBlock className="is-heading" />
-            <div className="admin-console-template-grid">
-              {Array.from({ length: 4 }, (_, index) => <SkeletonBlock className="is-template-card" key={index} />)}
-            </div>
-          </article>
-          <article className="admin-console-panel is-wide">
-            <SkeletonBlock className="is-heading" />
-            <TableSkeleton />
-          </article>
-        </section>
-      </>
-    );
-  }
-
-  if (section === "profile") {
-    return (
-      <>
-        <StatGridSkeleton />
-        <section className="admin-console-grid">
-          <PanelSkeleton wide rows={2} />
-          <PanelSkeleton rows={4} />
-          <PanelSkeleton rows={4} />
-        </section>
-      </>
-    );
-  }
-
-  if (section === "traffic") {
-    return (
-      <section className="admin-console-grid">
-        <PanelSkeleton wide tall />
-        <PanelSkeleton wide />
-        <PanelSkeleton />
-      </section>
-    );
-  }
-
-  if (section === "health") {
-    return (
-      <section className="admin-console-grid">
-        <PanelSkeleton wide rows={3} />
-        <PanelSkeleton wide />
-        <PanelSkeleton />
-        <PanelSkeleton />
-      </section>
-    );
-  }
-
   return (
-    <>
-      <StatGridSkeleton />
-      <section className="admin-console-grid is-overview" aria-label="Loading overview dashboard">
-        <PanelSkeleton wide tall />
-        <PanelSkeleton />
-        <PanelSkeleton />
-        <PanelSkeleton wide />
-      </section>
-    </>
+    <div className="admin-console-loading" role="status" aria-label={`Loading ${section} dashboard`}>
+      <Ripple />
+    </div>
   );
 }
 
@@ -1223,7 +1017,7 @@ function OverviewPage({ data, loading }: { data: AnalyticsData | null; loading: 
         <StatCard label="Clicks today" value={loading ? "..." : formatNumber(summary?.clicksToday)} detail="movie and series opens" icon={Activity} />
         <StatCard label="Active today" value={loading ? "..." : formatNumber(summary?.activeToday)} detail="users and guest sessions" icon={Users} />
         <StatCard label="30 day clicks" value={loading ? "..." : formatNumber(summary?.totalClicks30Days)} detail={`${formatNumber(summary?.clicksPerActiveUser)} per active user`} icon={BarChart3} />
-        <StatCard label="Total users" value={loading ? "..." : formatNumber(summary?.totalUsers)} detail={`${formatNumber(summary?.registeredToday)} joined today`} icon={ShieldCheck} />
+        <StatCard label="Total users" value={loading ? "..." : formatNumber(summary?.totalUsers)} detail={`${formatNumber(summary?.registeredToday)} joined today`} icon={Users} />
       </section>
 
       <section className="admin-console-grid is-overview">
@@ -1439,7 +1233,7 @@ function AdminProfilePage({ admin, data }: { admin: AdminUser; data: AnalyticsDa
 
         <div className="profile-side-actions">
           <div className="admin-profile-badges">
-            <span><ShieldCheck />{admin.role}</span>
+            <span><BadgeCheck />{admin.role}</span>
             <span><User />@{username}</span>
             <span><CheckCircle2 />{formatNumber(data?.summary.onlineNow)} online</span>
           </div>
@@ -2283,7 +2077,7 @@ function ReportsPage({ data }: { data: AnalyticsData | null }) {
                     </label>
                     <button type="button" className="admin-console-template-save" onClick={() => void saveTemplate()} disabled={savingTemplate || !selectedSections.length}>
                       <FileText />
-                      {savingTemplate ? "Creating template..." : "Create reusable AI template"}
+                      {savingTemplate ? <><DashRing className="button-dash-ring" /> Creating template…</> : "Create reusable AI template"}
                     </button>
                   </>
                 )}
@@ -2736,7 +2530,7 @@ function CampaignPage({ data }: { data: AnalyticsData | null }) {
               onClick={sendCampaign}
               disabled={campaignSending || (recipientMode === "selected" && selectedUserIds.length === 0)}
             >
-              {campaignSending ? <span className="button-loading-spinner" aria-label="Sending campaign" /> : <><Send /> Send</>}
+              {campaignSending ? <DashRing className="button-dash-ring" aria-label="Sending campaign" /> : <><Send /> Send</>}
             </Button>
           </div>
         </div>
@@ -2766,7 +2560,7 @@ function CampaignPage({ data }: { data: AnalyticsData | null }) {
                 />
               </label>
               <Button className={`admin-refresh-button ${aiLoading ? "is-loading" : ""}`} type="button" onClick={composeWithAi} disabled={aiLoading}>
-                {aiLoading ? <span className="button-loading-spinner" aria-label="Composing" /> : <><Send /> Generate message</>}
+                {aiLoading ? <DashRing className="button-dash-ring" aria-label="Composing" /> : <><Send /> Generate message</>}
               </Button>
               <div className="campaign-ai-result">
                 <div>
@@ -2839,7 +2633,7 @@ function CampaignPage({ data }: { data: AnalyticsData | null }) {
                   onClick={sendCampaign}
                   disabled={campaignSending || (recipientMode === "selected" && selectedUserIds.length === 0)}
                 >
-                  {campaignSending ? <span className="button-loading-spinner" aria-label="Sending campaign" /> : <><Send /> Send campaign</>}
+                  {campaignSending ? <DashRing className="button-dash-ring" aria-label="Sending campaign" /> : <><Send /> Send campaign</>}
                 </Button>
               </div>
             </div>
@@ -2956,7 +2750,7 @@ function AIManagerPage({ data }: { data: AnalyticsData | null }) {
               placeholder="Ask anything about JokaFlix analytics..."
             />
             <button type="button" onClick={() => void askAI()} disabled={loading || !question.trim()} aria-label="Send question to AI Manager">
-              <Send />
+              {loading ? <DashRing className="button-dash-ring" /> : <Send />}
             </button>
           </div>
         </div>
@@ -3073,7 +2867,7 @@ function HealthPage({ data }: { data: AnalyticsData | null }) {
         </ChartBox>
       </Panel>
 
-      <Panel title="System Signals" kicker="Status" icon={ShieldCheck}>
+      <Panel title="System Signals" kicker="Status" icon={Activity}>
         <div className="admin-console-signal-list">
           <div><span />Tracking API</div>
           <div><span />Admin auth</div>
@@ -3215,7 +3009,7 @@ export default function AdminDashboard({ admin }: { admin: AdminUser }) {
               <AdminDropdown label="Duration" value={duration} options={durationOptions} onChange={handleDurationChange} />
             </div>
             <Button className="admin-refresh-button" onClick={() => void loadAnalytics(duration)} disabled={loading}>
-              <RefreshCw className={loading ? "is-spinning" : ""} />
+              {loading ? <DashRing className="button-dash-ring" /> : <RefreshCw />}
               Refresh
             </Button>
           </div>

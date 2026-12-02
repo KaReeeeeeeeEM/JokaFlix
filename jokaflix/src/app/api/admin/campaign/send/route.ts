@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminUser } from "../../../../../lib/admin";
 import { ensureAppSchemaOnce, query } from "../../../../../lib/db";
 import { sendEmail } from "../../../../../lib/email";
+import { jokaEmailTemplate } from "../../../../../lib/email-templates";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -78,56 +79,21 @@ function formatCampaignBody(value: string) {
 
 function campaignEmailTemplate({ subject, body, cta, posters }: { subject: string; body: string; cta: string; posters: ReturnType<typeof sanitizePosters> }) {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "https://joka-flix.vercel.app").replace(/\/$/, "");
-  const logoUrl = `${siteUrl}/jokaflix-mark.png`;
   const posterCards = posters.length ? posters : [{ title: "Trending picks", type: "JokaFlix", clicks: 0, imageUrl: "" }];
   const heroImage = posterCards.find((poster) => poster.imageUrl)?.imageUrl || fallbackCampaignBackdrop;
-
-  return `
-    <!doctype html>
-    <html>
-      <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-      </head>
-      <body style="margin:0;background:#050506;color:#ffffff;font-family:Arial,Helvetica,sans-serif">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#050506;padding:0">
-        <tr>
-          <td align="center">
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;max-width:none;overflow:hidden;border-radius:0;background:#0b0b0d;border:0">
-              <tr>
-                <td background="${escapeHtml(heroImage)}" style="background-image:linear-gradient(90deg,rgba(0,0,0,0.94),rgba(0,0,0,0.62)),url('${escapeHtml(heroImage)}');background-size:cover;background-position:center;padding:42px 38px 34px">
-              <img src="${escapeHtml(logoUrl)}" alt="JokaFlix" width="76" style="display:block;width:76px;height:auto;border:0;outline:none;text-decoration:none" />
-              <h1 style="margin:24px 0 0;max-width:760px;color:#ffffff !important;font-size:38px;line-height:1.05;font-weight:900;letter-spacing:-0.02em">${escapeHtml(subject)}</h1>
-              ${formatCampaignBody(body)}
-              <a href="${escapeHtml(siteUrl)}" style="display:inline-block;margin-top:28px;background:#e50914;color:#ffffff;text-decoration:none;border-radius:0;padding:16px 24px;font-weight:900">${escapeHtml(cta)}</a>
-                </td>
-              </tr>
-              <tr>
-                <td style="padding:28px 38px 38px;background:#0b0b0d">
-              <h2 style="margin:0 0 18px;color:#ffffff;font-size:22px;font-weight:900">Featured for your next watch</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                ${Array.from({ length: Math.ceil(posterCards.length / 4) }).map((_, rowIndex) => {
-                  const row = posterCards.slice(rowIndex * 4, rowIndex * 4 + 4);
-                  return `<tr>${row.map((poster) => `
-                    <td width="25%" style="padding:0 8px 16px 0;vertical-align:top">
-                      <div style="min-height:164px;border:1px solid rgba(255,255,255,0.16);background:${poster.imageUrl ? `linear-gradient(180deg,rgba(0,0,0,0.08),rgba(0,0,0,0.9)),url('${escapeHtml(poster.imageUrl)}')` : "linear-gradient(180deg,rgba(255,255,255,0.08),rgba(0,0,0,0.92)),#260507"};background-size:cover;background-position:center;padding:14px;vertical-align:bottom">
-                        <div style="min-height:136px;display:flex;flex-direction:column;justify-content:flex-end">
-                          <strong style="display:block;color:#ffffff;font-size:15px;line-height:1.25">${escapeHtml(poster.title)}</strong>
-                        </div>
-                      </div>
-                    </td>
-                  `).join("")}${Array.from({ length: 4 - row.length }).map(() => `<td width="25%"></td>`).join("")}</tr>`;
-                }).join("")}
-              </table>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-      </table>
-      </body>
-    </html>
-  `;
+  return jokaEmailTemplate({
+    eyebrow: "A note from JokaFlix",
+    title: subject,
+    preview: body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").slice(0, 140),
+    body: formatCampaignBody(body),
+    bodyIsHtml: true,
+    ctaLabel: cta,
+    ctaUrl: siteUrl,
+    heroImage,
+    sectionTitle: "Featured for your next watch",
+    cards: posterCards.map((poster) => ({ title: poster.title, href: `${siteUrl}/movies`, imageUrl: poster.imageUrl || undefined, meta: poster.type })),
+    footerNote: "You’re receiving this JokaFlix update based on your account and notification settings.",
+  }).html;
 }
 
 export async function POST(request: Request) {
