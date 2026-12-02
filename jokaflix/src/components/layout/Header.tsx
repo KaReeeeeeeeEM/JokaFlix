@@ -254,7 +254,7 @@ export default function Header() {
         </nav>
         <div className="header-actions flex items-center gap-2">
           <HolidayCountdown />
-          <Button variant="ghost" size="icon" onClick={handleSearch} className="header-icon-button" aria-label="Search">
+          <Button variant="ghost" size="icon" onClick={handleSearch} className="header-icon-button" aria-label="Search" title="Search">
             <Search />
           </Button>
           <Button asChild variant="ghost" className="header-watchlist-button hidden xl:inline-flex">
@@ -265,7 +265,7 @@ export default function Header() {
           {session.data?.user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="header-avatar-button is-authenticated" aria-label="Account menu">
+                <Button variant="ghost" size="icon" className="header-avatar-button is-authenticated" aria-label="Account menu" title="Account menu">
                   {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : <span>{initials}</span>}
                 </Button>
               </DropdownMenuTrigger>
@@ -283,7 +283,7 @@ export default function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button variant="ghost" size="icon" onClick={openAccount} className="header-avatar-button" aria-label="Sign in">
+            <Button variant="ghost" size="icon" onClick={openAccount} className="header-avatar-button" aria-label="Sign in" title="Sign in">
               <User />
             </Button>
           )}
@@ -293,6 +293,7 @@ export default function Header() {
             className="header-icon-button header-qr-button hidden xl:grid"
             onClick={() => setQROpen(true)}
             aria-label="Share QR"
+            title="Share JokaFlix"
           >
             <QrCode />
           </Button>

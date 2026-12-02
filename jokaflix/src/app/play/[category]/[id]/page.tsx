@@ -20,7 +20,7 @@ function firstParam(value: string | string[] | undefined) {
 
 export default async function Page({ params, searchParams }: PageProps) {
   const [{ category, id }, query] = await Promise.all([params, searchParams]);
-  const player = firstParam(query.player) === "2embed" ? "2embed" : "vidsrc";
+  const player = firstParam(query.player) === "2embed" ? "2embed" as const : "gibox" as const;
   const season = firstParam(query.season) || "1";
   const episode = firstParam(query.episode) || "1";
   const full = firstParam(query.full) === "1";

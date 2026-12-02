@@ -16,7 +16,7 @@ export async function GET(
   }
 
   const searchParams = request.nextUrl.searchParams;
-  const player = searchParams.get("player") === "2embed" ? "2embed" : "vidsrc";
+  const player = searchParams.get("player") === "2embed" ? "2embed" as const : "gibox" as const;
   const season = searchParams.get("season") || "1";
   const episode = searchParams.get("episode") || "1";
   const full = searchParams.get("full") === "1";

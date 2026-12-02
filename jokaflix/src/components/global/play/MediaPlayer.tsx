@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronLeft, ListVideo, Server, SkipForward, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ListVideo, SkipForward, SlidersHorizontal, X } from "lucide-react";
 import { useFetch } from "../../../api";
 import {
   DropdownMenu,
@@ -61,7 +61,7 @@ function buildPlayerPath({
 }: {
   tmdbId: string;
   type: "movie" | "tv";
-  player: "vidsrc" | "2embed";
+  player: "gibox" | "2embed";
   season?: string | number | null;
   episode?: string | number | null;
 }) {
@@ -92,7 +92,7 @@ function buildPlayerEmbedPath({
 }: {
   tmdbId: string;
   type: "movie" | "tv";
-  player: "vidsrc" | "2embed";
+  player: "gibox" | "2embed";
   season?: string | number | null;
   episode?: string | number | null;
   full?: boolean;
@@ -126,7 +126,7 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
   const full = searchParams?.get("full") === "1";
   const season = searchParams?.get("season");
   const episode = searchParams?.get("episode");
-  const selectedPlayer = searchParams?.get("player") === "2embed" ? "2embed" : "vidsrc";
+  const selectedPlayer = searchParams?.get("player") === "2embed" ? "2embed" as const : "gibox" as const;
   const queryResumeSeconds = Math.max(0, Math.floor(Number(searchParams?.get("resume") || 0)));
   const [storedResumeSeconds, setStoredResumeSeconds] = React.useState(0);
   const [isResumeLookupPending, setIsResumeLookupPending] = React.useState(false);
@@ -261,11 +261,6 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
     };
   }, [details, postProgress, resumeSeconds, tmdbId]);
 
-  const serverOptions = [
-    { id: "vidsrc" as const, label: "Src 1", href: buildPlayerPath({ tmdbId, type, player: "vidsrc", season: activeSeason, episode: activeEpisode }) },
-    { id: "2embed" as const, label: "Src 2", href: buildPlayerPath({ tmdbId, type, player: "2embed", season: activeSeason, episode: activeEpisode }) },
-  ];
-
   const seasons = React.useMemo(() => {
     return (details?.seasons || [])
       .filter((item) => Number(item.season_number) > 0)
@@ -335,6 +330,18 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
           <p className="section-kicker">Now playing</p>
           <h1>{details?.[titleKey] ? `${details[titleKey]}${type === "tv" ? ` - S${activeSeason}E${activeEpisode}` : ""}` : title}</h1>
         </div>
+        <nav className="player-server-switcher" aria-label="Playback source">
+          {(["gibox", "2embed"] as const).map((player, index) => (
+            <Link
+              key={player}
+              href={buildPlayerPath({ tmdbId, type, player, season: activeSeason, episode: activeEpisode })}
+              className={selectedPlayer === player ? "is-active" : ""}
+              aria-current={selectedPlayer === player ? "page" : undefined}
+            >
+              TV {index + 1}
+            </Link>
+          ))}
+        </nav>
         <button
           type="button"
           className="player-action player-mobile-controls-toggle"
@@ -367,14 +374,6 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
               Episodes
             </button>
           )}
-          <div className="player-server-switcher" aria-label="Player servers">
-            {serverOptions.map((option) => (
-              <Link href={option.href} className={selectedPlayer === option.id ? "is-active" : ""} key={option.id}>
-                <Server className="h-4 w-4" />
-                {option.label}
-              </Link>
-            ))}
-          </div>
         </div>
       </header>
 

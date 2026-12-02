@@ -589,7 +589,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>}
-            <div className="detail-episode-strip">
+            <div className="movie-strip ranked-movie-strip detail-episode-strip">
               {!isMovie && seasons.length > 0
                 ? activeSeasonLoading
                   ? Array.from({ length: 6 }).map((_, index) => (
@@ -607,18 +607,25 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                           <article className="detail-episode-card" key={episodeItem.id || episodeItem.episode_number}>
                             <Link
                               href={`/play/tv-show/${id}?season=${activeSeasonNumber}&episode=${episodeNumber}`}
-                              className="detail-episode-card-link"
+                              className="detail-episode-card-link movie-card-link is-ranked"
                             >
-                              <img
-                                src={
-                                  episodeItem.still_path
-                                    ? `https://image.tmdb.org/t/p/w500${episodeItem.still_path}`
-                                    : backdropUrl || posterUrl
-                                }
-                                alt={episodeItem.name}
-                              />
-                              <span>{episodeItem.name || `Episode ${episodeNumber}`}</span>
-                              <small className="episode-number-badge">Episode {episodeNumber}</small>
+                              <div className="movie-card detail-episode-art">
+                                <img
+                                  src={
+                                    episodeItem.still_path
+                                      ? `https://image.tmdb.org/t/p/w780${episodeItem.still_path}`
+                                      : backdropUrl || posterUrl
+                                  }
+                                  alt={episodeItem.name || `Episode ${episodeNumber}`}
+                                  className="movie-card-cover"
+                                />
+                                <span className="movie-card-shade" aria-hidden="true" />
+                                <span className="movie-card-count" aria-hidden="true">{episodeNumber}</span>
+                                <div className="movie-card-body">
+                                  <span className="movie-card-genre">Episode · {episodeNumber}</span>
+                                  <h3>{episodeItem.name || `Episode ${episodeNumber}`}</h3>
+                                </div>
+                              </div>
                             </Link>
                             {episodeRating !== null && episodeRating !== undefined && episodeRating > 0 && (
                               <div className="episode-public-rating">
@@ -649,11 +656,17 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                           <article className="detail-episode-card" key={`${activeSeasonNumber}-${episodeNumber}`}>
                             <Link
                               href={`/play/tv-show/${id}?season=${activeSeasonNumber}&episode=${episodeNumber}`}
-                              className="detail-episode-card-link"
+                              className="detail-episode-card-link movie-card-link is-ranked"
                             >
-                              <img src={backdropUrl || posterUrl} alt="" />
-                              <span>{fallbackEpisode.name}</span>
-                              <small className="episode-number-badge">Episode {episodeNumber}</small>
+                              <div className="movie-card detail-episode-art">
+                                <img src={backdropUrl || posterUrl} alt="" className="movie-card-cover" />
+                                <span className="movie-card-shade" aria-hidden="true" />
+                                <span className="movie-card-count" aria-hidden="true">{episodeNumber}</span>
+                                <div className="movie-card-body">
+                                  <span className="movie-card-genre">Episode · {episodeNumber}</span>
+                                  <h3>{fallbackEpisode.name}</h3>
+                                </div>
+                              </div>
                             </Link>
                             {publicRating?.average !== null && publicRating?.average !== undefined && (
                               <div className="episode-public-rating">
