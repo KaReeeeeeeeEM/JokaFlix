@@ -16844,7 +16844,7 @@ body { font-variant-numeric: oldstyle-nums proportional-nums; }
 .auth-switch-copy { color:#77777e !important; }
 .auth-username-suggestions button { border-radius:.375rem !important; }
 
-@media (max-width:1023px) {
+@media (max-width:1199px) {
   .auth-page { overflow-y:auto !important; }
   .auth-page-shell {
     position:relative !important;
@@ -16951,7 +16951,7 @@ h1, h2, h3, h4, h5, h6,
 .auth-back-button { border-color:rgba(255,255,255,.15) !important; color:#fff !important; }
 .auth-dropdown-content { border-color:rgba(255,255,255,.12) !important; background:#151416 !important; color:#fff !important; }
 .auth-dropdown-item[data-highlighted] { background:rgba(239,23,37,.16) !important; color:#fff !important; }
-@media (max-width:1023px) {
+@media (max-width:1199px) {
   .auth-form-panel { border-left:0 !important; border-top:1px solid rgba(255,255,255,.1) !important; }
   .auth-page-brand { right:clamp(1.35rem,7vw,4rem) !important; left:auto !important; }
   .auth-carousel-bg { object-position:82% 46% !important; }
@@ -17675,7 +17675,7 @@ body#app-font-uniform, body#app-font-uniform *, body#app-font-uniform *::before,
 }
 
 /* On tablets and phones, let the auth form use the full panel width. */
-@media (max-width:1023px) {
+@media (max-width:1199px) {
   .auth-form-panel { width:100% !important; max-width:none !important; margin:0 !important; }
   .auth-form-panel > :not(.auth-page-brand):not(.auth-theme-toggle),
   .auth-form-panel .auth-copy,
