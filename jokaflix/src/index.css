@@ -17684,3 +17684,8 @@ body#app-font-uniform, body#app-font-uniform *, body#app-font-uniform *::before,
   .auth-form-panel .auth-switch-copy,
   .auth-form-panel .auth-forgot-link { width:100% !important; }
 }
+
+@media (max-width:640px) {
+  .auth-page-brand { left:1.2rem !important; right:auto !important; }
+  .auth-theme-toggle { top:1.2rem !important; right:1.2rem !important; left:auto !important; }
+}
