@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Bell, Bookmark, Clock, Fingerprint, KeyRound, MoreVertical, Save, Star, Trash2, User } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { Button } from "../components/ui/button";
@@ -246,7 +247,7 @@ export default function ProfilePage() {
 
       <Dialog open={avatarOpen} onOpenChange={setAvatarOpen}>
         <DialogContent className="avatar-dialog" showCloseButton>
-          <img src="/illustrations/modal-profile.jpg" alt="A movie fan choosing a profile avatar" className="modal-illustration modal-illustration-profile" />
+          <Image src="/illustrations/modal-profile.jpg" alt="A movie fan choosing a profile avatar" className="modal-illustration modal-illustration-profile" width={960} height={540} quality={75} />
           <DialogTitle>Profile Image</DialogTitle>
           <div className="avatar-preview">
             {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{initials}</span>}
@@ -284,7 +285,7 @@ export default function ProfilePage() {
           {watchLater.length ? watchLater.map((item) => (
             <article className="profile-title-card-shell" key={`${item.media_type}-${item.tmdb_id}`}>
               <Link href={titleHref(item)} className="profile-title-card">
-                {posterUrl(item.backdrop_path || item.poster_path) && <img src={posterUrl(item.backdrop_path || item.poster_path)} alt="" />}
+                {posterUrl(item.backdrop_path || item.poster_path) && <Image src={posterUrl(item.backdrop_path || item.poster_path)} alt="" width={500} height={281} sizes="(max-width: 640px) 72vw, 220px" quality={75} />}
                 <span>{item.title}</span>
                 <small>{item.media_type === "tv" ? "Series" : "Movie"}</small>
               </Link>
@@ -318,7 +319,7 @@ export default function ProfilePage() {
         <div className="profile-rail profile-rail-horizontal">
           {ratings.length ? ratings.map((item) => (
             <Link href={titleHref(item)} className="profile-title-card" key={`${item.media_type}-${item.tmdb_id}`}>
-              {posterUrl(item.backdrop_path || item.poster_path) && <img src={posterUrl(item.backdrop_path || item.poster_path)} alt="" />}
+              {posterUrl(item.backdrop_path || item.poster_path) && <Image src={posterUrl(item.backdrop_path || item.poster_path)} alt="" width={500} height={281} sizes="(max-width: 640px) 72vw, 220px" quality={75} />}
               <span>{item.title || item.tmdb_id}</span>
               <small>{Number(item.rating).toFixed(1)} / 10</small>
             </Link>

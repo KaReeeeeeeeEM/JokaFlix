@@ -108,7 +108,7 @@ export function jokaEmailTemplate({
         ${cardMarkup}
         <tr><td class="email-pad" style="padding:24px 34px 28px;background:#0b0b0d;border-top:1px solid #292326">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-            <td width="55%" valign="top" style="padding-right:16px"><strong style="display:block;margin-bottom:8px;color:#fff;font-size:13px">Made for your next movie night</strong><span style="color:#aaa;font-size:12px;line-height:1.6">Discover movies, series, and new releases picked for you.</span></td>
+            <td width="55%" valign="top" style="padding-right:16px"><strong style="display:block;margin-bottom:8px;color:#fff;font-size:13px">Made for your next watch</strong><span style="color:#aaa;font-size:12px;line-height:1.6">Discover movies, series, and new releases picked for you.</span></td>
             <td width="45%" valign="top" align="right"><a href="${siteUrl}/movies" style="color:#ff737b;font-size:12px;text-decoration:none">Movies</a><br><a href="${siteUrl}/series" style="color:#ff737b;font-size:12px;text-decoration:none">Series</a><br><a href="${siteUrl}/profile" style="color:#ff737b;font-size:12px;text-decoration:none">Notification settings</a></td>
           </tr></table>
           <p style="margin:20px 0 0;color:#777;font-size:11px;line-height:1.6">${escapeHtml(footerNote)}</p>

@@ -22,11 +22,11 @@ function holidayForToday(dateKey: string) {
   };
   const date = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const holidays: Record<string, { key: string; title: string; body: string; url: string }> = {
-    [`${year}-01-01`]: { key: "new-year", title: "Happy New Year!", body: "Start the year with a story worth remembering. Put on When Harry Met Sally for a warm, funny movie night.", url: "/movie/339" },
-    [`${year}-02-14`]: { key: "valentines-day", title: "Happy Valentine’s Day!", body: "Celebrate with a love story. Crazy Rich Asians is ready for your next movie night.", url: "/movie/455207" },
-    [`${year}-10-31`]: { key: "halloween", title: "Happy Halloween!", body: "A spooky movie night is calling. Discover your next fright on JokaFlix.", url: "/movies?genre=horror" },
+    [`${year}-01-01`]: { key: "new-year", title: "Happy New Year!", body: "Start the year with a story worth remembering. Discover a warm, funny favorite for your next watch.", url: "/movie/339" },
+    [`${year}-02-14`]: { key: "valentines-day", title: "Happy Valentine’s Day!", body: "Celebrate with a love story. Crazy Rich Asians is ready whenever you are.", url: "/movie/455207" },
+    [`${year}-10-31`]: { key: "halloween", title: "Happy Halloween!", body: "Add some movie magic to your Halloween. Discover your next fright on JokaFlix.", url: "/movies?genre=horror" },
     [blackFriday(year)]: { key: "black-friday", title: "Happy Black Friday!", body: "Make time for a movie marathon. The Batman is ready when you are.", url: "/movie/414906" },
-    [`${year}-12-25`]: { key: "christmas", title: "Merry Christmas!", body: "Wishing you a cozy holiday. Home Alone is a festive favorite for your movie night.", url: "/movie/771" },
+    [`${year}-12-25`]: { key: "christmas", title: "Merry Christmas!", body: "Wishing you a cozy holiday. Home Alone is a festive favorite for your next watch.", url: "/movie/771" },
   };
   const fixed = holidays[date];
   if (fixed) return fixed;

@@ -5,6 +5,12 @@ import { fileURLToPath } from "url";
 const rootDir = dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      { protocol: "https", hostname: "image.tmdb.org" },
+    ],
+  },
   turbopack: {
     root: rootDir,
   },

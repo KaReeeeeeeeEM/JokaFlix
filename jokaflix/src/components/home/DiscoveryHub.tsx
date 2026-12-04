@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { timeBasedCopy, useLocalDaypart } from "../../lib/time-of-day";
 import { ArrowUpRight, Compass, Film, Grid3X3, Search, Tv, UsersRound } from "lucide-react";
 
 const discoveryLinks = [
@@ -10,6 +13,12 @@ const discoveryLinks = [
 ];
 
 export default function DiscoveryHub() {
+  const daypart = useLocalDaypart();
+  const timeCopy = daypart ? timeBasedCopy[daypart] : { discoverLabel: "Find a film", discoverCopy: "Popular releases and what is streaming now." };
+  const links = discoveryLinks.map((item) => item.href === "/movies"
+    ? { ...item, label: timeCopy.discoverLabel, copy: timeCopy.discoverCopy }
+    : item);
+
   return (
     <section className="discovery-hub" aria-labelledby="discovery-heading">
       <div className="discovery-heading">
@@ -20,7 +29,7 @@ export default function DiscoveryHub() {
         <span>Five ways into your next favorite story.</span>
       </div>
       <div className="discovery-grid">
-        {discoveryLinks.map(({ href, label, copy, icon: Icon, tone }, index) => (
+        {links.map(({ href, label, copy, icon: Icon, tone }, index) => (
           <Link className={`discovery-card is-${tone}`} href={href} key={href}>
             <span className="discovery-card-index">{String(index + 1).padStart(2, "0")}</span>
             <Icon className="discovery-card-icon" />

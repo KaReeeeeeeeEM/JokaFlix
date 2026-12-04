@@ -10,8 +10,10 @@ import { toast } from "react-hot-toast";
 import { Button } from "../ui/button";
 import { authClient } from "../../lib/auth-client";
 import { ThemeToggle } from "../global/header/theme-toggle";
+import Image from "next/image";
 import { notifyAuthChanged } from "../../lib/auth-events";
 import BrandMark from "../brand/BrandMark";
+import { timeBasedCopy, useLocalDaypart } from "../../lib/time-of-day";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -189,6 +191,7 @@ function AuthDropdown({
 }
 
 export default function AuthPage({ mode }: { mode: AuthMode }) {
+  const daypart = useLocalDaypart();
   const router = useRouter();
   const searchParams = useSearchParams();
   const session = authClient.useSession();
@@ -429,7 +432,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           <Link className="auth-page-brand" href="/" aria-label="JokaFlix home">
             <BrandMark size={48} priority />
           </Link>
-          <div className="auth-theme-toggle" style={{ position: "absolute", zIndex: 5, top: "clamp(1.5rem, 5vh, 3.4rem)", right: "calc(clamp(2rem, 5vw, 5.4rem) + 3.55rem)", width: 40, maxWidth: 40 }}><ThemeToggle /></div>
+          <div className="auth-theme-toggle"><ThemeToggle /></div>
           <div className="auth-copy">
             <p>{isSignUp ? "Start your account" : "Welcome back"}</p>
             <h1>{isSignUp ? "Create account" : "Sign in"}</h1>
@@ -569,10 +572,10 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
         </div>
 
         <aside className={`auth-carousel-panel ${isSignUp ? "is-signup" : "is-signin"}`} aria-label="A warm welcome to JokaFlix">
-          <img src={isSignUp ? "/illustrations/auth-signup.jpg" : "/illustrations/auth-signin.jpg"} alt={isSignUp ? "Friends enjoying a movie night together" : "A movie fan enjoying a film at home"} className="auth-carousel-bg" />
+          <Image fill priority sizes="(max-width: 1199px) 100vw, 42vw" quality={75} src={isSignUp ? "/illustrations/auth-signup.jpg" : "/illustrations/auth-signin.jpg"} alt={isSignUp ? "Friends enjoying a film together" : "A movie fan enjoying a film at home"} className="auth-carousel-bg" />
           <div className="auth-carousel-copy">
             <p className="auth-carousel-kicker">A GOOD PLACE FOR A GOOD STORY</p>
-            <h2>{isSignUp ? "Hello, movie lover." : "Welcome back to movie night."}</h2>
+            <h2>{isSignUp ? "Hello, movie lover." : daypart ? timeBasedCopy[daypart].authWelcome : "A good story is waiting."}</h2>
             <p>{isSignUp ? "Build your watchlist, find new favorites, and keep every story close." : "Your watchlist, ratings, and next episode are right where you left them."}</p>
           </div>
           <span className="auth-legal-note">© 2026 JokaFlix. All stories welcome.</span>

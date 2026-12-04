@@ -5,6 +5,7 @@ import { Card } from "../../ui/card";
 import { Ripple } from "../../ui/ripple";
 import type { TrendingMovie } from "../../../../types";
 import Link from "next/link";
+import Image from "next/image";
 import { CalendarClock, Play } from "lucide-react";
 import { trackAnalyticsEvent } from "../../../lib/analytics-client";
 import { FlipClockValue } from "../FlipClockValue";
@@ -73,10 +74,13 @@ export function MovieCard({ movie, index, active = false, source, onNavigate, hr
     >
       <Card className="movie-card group relative overflow-hidden border border-white/10 bg-neutral-950 py-0 shadow-2xl shadow-black/30">
         {poster && (
-          <img
+          <Image
             src={`https://image.tmdb.org/t/p/w780${poster}`}
             alt={title}
             className="movie-card-cover"
+            fill
+            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 44vw, 32vw"
+            quality={75}
           />
         )}
         <span className="movie-card-shade" />

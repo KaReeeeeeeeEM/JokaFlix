@@ -8,6 +8,7 @@ import { DashRing } from "../ui/dash-ring";
 import { toast } from "react-hot-toast";
 import { Button } from "../ui/button";
 import BrandMark from "../brand/BrandMark";
+import Image from "next/image";
 
 const passwordRequirements = [
   { id: "length", label: "At least 10 characters", test: (password: string) => password.length >= 10 },
@@ -320,8 +321,8 @@ export default function ForgotPasswordPage() {
         </div>
 
         <aside className="auth-carousel-panel" aria-label="A secure way back to JokaFlix">
-          <img src="/illustrations/auth-recovery.jpg" alt="A movie fan securely resetting their account password" className="auth-carousel-bg" />
-          <div className="auth-carousel-copy"><p className="auth-carousel-kicker">YOUR ACCOUNT, YOUR STORIES</p><h2>Back to movie night.</h2><p>Reset your password securely and pick up right where your watchlist left off.</p></div>
+          <Image fill priority sizes="(max-width: 1199px) 100vw, 42vw" quality={75} src="/illustrations/auth-recovery.jpg" alt="A movie fan securely resetting their account password" className="auth-carousel-bg" />
+          <div className="auth-carousel-copy"><p className="auth-carousel-kicker">YOUR ACCOUNT, YOUR STORIES</p><h2>Back to your stories.</h2><p>Reset your password securely and pick up right where your watchlist left off.</p></div>
           <span className="auth-legal-note">© 2026 JokaFlix. All stories welcome.</span>
         </aside>
       </section>

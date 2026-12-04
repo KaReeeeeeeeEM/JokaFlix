@@ -8,6 +8,7 @@ import { authClient } from "../../lib/auth-client";
 import { AUTH_CHANGED_EVENT, type AuthChangeDetail } from "../../lib/auth-events";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
 import { Button } from "../ui/button";
+import Image from "next/image";
 
 export default function LoginNudge() {
   const session = authClient.useSession();
@@ -77,7 +78,7 @@ export default function LoginNudge() {
   return (
     <Dialog open={open && !session.data?.user && !isBlockedRoute} onOpenChange={setOpen}>
       <DialogContent className="login-nudge-dialog" showCloseButton={false}>
-        <img src="/illustrations/modal-welcome.jpg" alt="A movie fan ready for movie night" className="modal-illustration modal-illustration-welcome" />
+        <Image src="/illustrations/modal-welcome.jpg" alt="A movie fan enjoying a film" className="modal-illustration modal-illustration-welcome" width={704} height={396} quality={75} />
         <button type="button" className="login-nudge-close" onClick={dismiss} aria-label="Close">
           <X />
         </button>

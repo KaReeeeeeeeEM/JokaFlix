@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, useSearchParams } from "next/navigation";
 import { Check, ChevronDown, ChevronLeft, ListVideo, LoaderCircle, Menu, SkipForward, X } from "lucide-react";
 import { useFetch } from "../../../api";
@@ -519,7 +520,7 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
                         >
                           <div className="movie-card detail-episode-art">
                             {episodeItem.still_path ? (
-                              <img src={`https://image.tmdb.org/t/p/w780${episodeItem.still_path}`} alt={episodeItem.name || `Episode ${episodeNumber}`} className="movie-card-cover" />
+                              <Image src={`https://image.tmdb.org/t/p/w780${episodeItem.still_path}`} alt={episodeItem.name || `Episode ${episodeNumber}`} className="movie-card-cover" fill sizes="(max-width: 640px) 90vw, 420px" quality={75} />
                             ) : (
                               <div className="movie-card-cover player-episode-fallback" aria-hidden="true" />
                             )}
