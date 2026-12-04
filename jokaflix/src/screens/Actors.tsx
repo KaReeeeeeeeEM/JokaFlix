@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, Search, UsersRound } from "lucide-react";
 import { Skeleton } from "../components/ui/skeleton";
 import { DashRing } from "../components/ui/dash-ring";
@@ -154,7 +155,7 @@ export default function ActorsPage() {
         <div className="actors-grid">
           {actors.map((actor) => (
             <Link className="actor-card" href={`/actors/${actor.id}`} key={actor.id} aria-label={`View movies for ${actor.name}`}>
-              <img src={actorImage(actor.profile_path)} alt={actor.name} />
+              {actor.profile_path && <Image src={actorImage(actor.profile_path)} alt={actor.name} fill sizes="(max-width: 640px) 45vw, (max-width: 1100px) 30vw, 20vw" quality={75} />}
               <span>{actor.name}</span>
               <small>{knownFor(actor)}</small>
               <ArrowRight className="actor-card-arrow" aria-hidden="true" />

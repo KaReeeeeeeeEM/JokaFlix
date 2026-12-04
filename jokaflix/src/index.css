@@ -17737,3 +17737,39 @@ body#app-font-uniform, body#app-font-uniform *, body#app-font-uniform *::before,
 @keyframes jfSplashFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes jfSplashFadeOut { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 @keyframes jfSplashContentFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Keep the login brand mark and theme control on one balanced header row. */
+.auth-page-brand,
+.auth-theme-toggle {
+  top: clamp(1rem, 4vh, 2rem) !important;
+}
+
+.auth-page-brand {
+  left: clamp(1.2rem, 5vw, 3rem) !important;
+  right: auto !important;
+}
+
+.auth-theme-toggle {
+  right: clamp(1.2rem, 5vw, 3rem) !important;
+  left: auto !important;
+  display: flex;
+  width: 40px !important;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-theme-toggle .header-theme-button {
+  width: 40px;
+  height: 40px;
+}
+
+@media (max-width: 640px) {
+  .auth-page-brand,
+  .auth-theme-toggle {
+    top: 1rem !important;
+  }
+
+  .auth-page-brand { left: 1rem !important; }
+  .auth-theme-toggle { right: 1rem !important; }
+}

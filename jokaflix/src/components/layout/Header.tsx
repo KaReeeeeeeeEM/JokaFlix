@@ -3,6 +3,7 @@
 import { Button } from "../ui/button";
 import BrandMark from "../brand/BrandMark";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 import React from "react";
@@ -308,7 +309,7 @@ export default function Header() {
       </header>
       <Dialog open={qrOpen} onOpenChange={setQROpen}>
         <DialogContent className="flex flex-col items-center justify-center gap-4 rounded-lg border-[var(--app-border)] bg-[var(--app-panel-strong)] p-8">
-          <img src="/illustrations/modal-share.jpg" alt="Friends sharing a movie night" className="modal-illustration modal-illustration-share" />
+          <Image src="/illustrations/modal-share.jpg" alt="Friends sharing a film together" className="modal-illustration modal-illustration-share" width={960} height={540} quality={75} />
           <DialogTitle>
             <span className="text-lg font-bold text-[#e50914]">Scan to visit JokaFlix</span>
           </DialogTitle>

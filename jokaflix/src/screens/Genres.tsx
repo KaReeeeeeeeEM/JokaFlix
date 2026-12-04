@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronLeft, Film } from "lucide-react";
 import { useFetch } from "../api";
@@ -123,10 +124,13 @@ export default function GenresPage() {
                 key={genre.id}
               >
                 {genre.cover && (
-                  <img
+                  <Image
                     className="genre-sample-cover"
                     src={`https://image.tmdb.org/t/p/w780${genre.cover.backdrop_path || genre.cover.poster_path}`}
                     alt=""
+                    fill
+                    sizes="(max-width: 640px) 90vw, (max-width: 1100px) 44vw, 30vw"
+                    quality={75}
                   />
                 )}
                 <span>{genre.name}</span>

@@ -268,8 +268,8 @@ const reportFormatOptions: { id: ReportFormat; label: string }[] = [
 const campaignTemplates: { id: CampaignTemplateId; label: string; subject: string; tone: string; body: string; cta: string }[] = [
   {
     id: "weekly",
-    label: "Weekly watch night",
-    subject: "Your next JokaFlix watch night is ready",
+    label: "Weekly story picks",
+    subject: "Your next JokaFlix picks are ready",
     tone: "Warm, cinematic, and recommendation-led",
     body: "We picked a fresh set of movies and series based on what JokaFlix viewers are opening, saving, and rating this week. Start with the highlights below and keep building your personal watchlist.",
     cta: "Open JokaFlix",
@@ -285,9 +285,9 @@ const campaignTemplates: { id: CampaignTemplateId; label: string; subject: strin
   {
     id: "premiere",
     label: "Premiere alert",
-    subject: "Tonight's featured premieres on JokaFlix",
+    subject: "Featured premieres on JokaFlix",
     tone: "Premium, urgent, and launch-focused",
-    body: "Make tonight feel like a premiere. We have assembled standout titles with strong audience momentum so every viewer has something worth opening first.",
+    body: "Make your next watch feel like a premiere. We have assembled standout titles with strong audience momentum so every viewer has something worth opening first.",
     cta: "See premieres",
   },
   {
@@ -295,7 +295,7 @@ const campaignTemplates: { id: CampaignTemplateId; label: string; subject: strin
     label: "Family picks",
     subject: "Easy picks for everyone watching together",
     tone: "Friendly, clear, and family-watch focused",
-    body: "Bring everyone into one watch night. These picks are selected to make browsing faster and help viewers choose a title without scrolling for too long.",
+    body: "Bring everyone together around a great story. These picks make browsing faster and help viewers choose a title without scrolling for too long.",
     cta: "Browse picks",
   },
 ];

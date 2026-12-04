@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, Copy, Download, HardDrive } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -79,7 +80,7 @@ export default function DownloadsPage() {
 
   return (
     <main className="download-page">
-      {backdropUrl && <img src={backdropUrl} alt="" className="download-backdrop" />}
+      {backdropUrl && <Image src={backdropUrl} alt="" className="download-backdrop" width={1920} height={1080} sizes="100vw" quality={75} />}
       <div className="download-overlay" />
 
       <section className="download-shell reveal-up">

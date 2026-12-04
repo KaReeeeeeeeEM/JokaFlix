@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Film, Search, UserRound } from "lucide-react";
 import { MovieCard } from "../components/global/cards/MovieCard";
@@ -151,7 +152,7 @@ export default function ActorMoviesPage() {
 
         <div className="actor-detail-layout">
           <div className="actor-detail-portrait">
-            {actor?.profile_path ? <img src={actorImage(actor.profile_path)} alt={actor.name} /> : <UserRound />}
+            {actor?.profile_path ? <Image src={actorImage(actor.profile_path)} alt={actor.name} width={500} height={750} sizes="(max-width: 640px) 45vw, 360px" quality={75} /> : <UserRound />}
           </div>
           <div className="actor-detail-copy">
             <p className="section-kicker">{actor?.known_for_department || "Actor"}</p>

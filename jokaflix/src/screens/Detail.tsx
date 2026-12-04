@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { Check, CheckCircle2, ChevronDown, ChevronLeft, Copy, Play, Plus, Share2, Star, ThumbsUp, X } from "lucide-react";
 import { Button } from "../components/ui/button";
@@ -157,7 +158,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
   const isLongTitle = title.length > 26;
   const backdrop = details?.backdrop_path || details?.poster_path;
   const poster = details?.poster_path || details?.backdrop_path;
-  const backdropUrl = backdrop ? `https://image.tmdb.org/t/p/original${backdrop}` : "";
+  const backdropUrl = backdrop ? `https://image.tmdb.org/t/p/w1280${backdrop}` : "";
   const posterUrl = poster ? `https://image.tmdb.org/t/p/w500${poster}` : "";
   const year = details?.[dateKey]?.slice(0, 4);
   const releaseDate = details?.[dateKey];
@@ -491,7 +492,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
 
   return (
     <main className="detail-page detail-cinema-page min-h-screen">
-      {backdropUrl && <img src={backdropUrl} alt="" className="detail-cinema-bg" />}
+      {backdropUrl && <Image src={backdropUrl} alt="" className="detail-cinema-bg" width={1920} height={1080} sizes="100vw" quality={75} priority />}
       <div className="detail-cinema-overlay" />
 
       <section className="detail-cinema-shell">
@@ -512,7 +513,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
 
         <div className={`detail-cinema-copy reveal-up ${isLongTitle ? "is-long-title" : ""}`}>
           <div className="detail-brand-row">
-            {posterUrl && <img src={posterUrl} alt="" />}
+            {posterUrl && <Image src={posterUrl} alt="" width={500} height={750} sizes="(max-width: 640px) 40vw, 240px" quality={75} />}
             <span>Streaming on JokaFlix</span>
           </div>
           <h1>{title}</h1>
@@ -603,6 +604,9 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                         const ratingKey = `${activeSeasonNumber}-${episodeNumber}`;
                         const publicRating = episodePublicRatings[ratingKey];
                         const episodeRating = publicRating?.average ?? episodeItem.vote_average;
+                        const episodeImage = episodeItem.still_path
+                          ? `https://image.tmdb.org/t/p/w780${episodeItem.still_path}`
+                          : backdropUrl || posterUrl;
                         return (
                           <article className="detail-episode-card" key={episodeItem.id || episodeItem.episode_number}>
                             <Link
@@ -610,15 +614,14 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                               className="detail-episode-card-link movie-card-link is-ranked"
                             >
                               <div className="movie-card detail-episode-art">
-                                <img
-                                  src={
-                                    episodeItem.still_path
-                                      ? `https://image.tmdb.org/t/p/w780${episodeItem.still_path}`
-                                      : backdropUrl || posterUrl
-                                  }
+                                {episodeImage && <Image
+                                  src={episodeImage}
                                   alt={episodeItem.name || `Episode ${episodeNumber}`}
                                   className="movie-card-cover"
-                                />
+                                  fill
+                                  sizes="(max-width: 640px) 90vw, (max-width: 1100px) 44vw, 30vw"
+                                  quality={75}
+                                />}
                                 <span className="movie-card-shade" aria-hidden="true" />
                                 <span className="movie-card-count" aria-hidden="true">{episodeNumber}</span>
                                 <div className="movie-card-body">
@@ -659,7 +662,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                               className="detail-episode-card-link movie-card-link is-ranked"
                             >
                               <div className="movie-card detail-episode-art">
-                                <img src={backdropUrl || posterUrl} alt="" className="movie-card-cover" />
+                                <Image src={backdropUrl || posterUrl} alt="" className="movie-card-cover" width={1280} height={720} sizes="(max-width: 640px) 90vw, (max-width: 1100px) 44vw, 30vw" quality={75} />
                                 <span className="movie-card-shade" aria-hidden="true" />
                                 <span className="movie-card-count" aria-hidden="true">{episodeNumber}</span>
                                 <div className="movie-card-body">
@@ -689,9 +692,10 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
                       })
                 : similar.map((item: TrendingMovie) => {
                     const itemTitle = item.title || item.name;
+                    const relatedImage = item.backdrop_path || item.poster_path;
                     return (
                       <Link href={`/movie/${item.id}`} className="detail-episode-card" key={item.id}>
-                        <img src={`https://image.tmdb.org/t/p/w500${item.backdrop_path || item.poster_path}`} alt={itemTitle} />
+                        {relatedImage && <Image src={`https://image.tmdb.org/t/p/w500${relatedImage}`} alt={itemTitle || "Related title"} width={500} height={281} sizes="(max-width: 640px) 72vw, 220px" quality={75} />}
                         <span>{itemTitle}</span>
                         <small>{(item.release_date || item.first_air_date || "").slice(0, 4) || "Movie"}</small>
                       </Link>
@@ -714,7 +718,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
             <div className="cast-strip" ref={castStripRef} aria-label="Cast carousel">
               {cast.map((actor) => (
                 <Link className="cast-card" href={`/actors/${actor.id}`} key={actor.id} aria-label={`View movies acted by ${actor.name}`}>
-                  <img src={actor.profile_path ? `https://image.tmdb.org/t/p/w185${actor.profile_path}` : `https://ui-avatars.com/api/?name=${encodeURIComponent(actor.name)}`} alt={actor.name} />
+                  {actor.profile_path ? <Image src={`https://image.tmdb.org/t/p/w185${actor.profile_path}`} alt={actor.name} width={185} height={278} sizes="80px" quality={75} /> : <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(actor.name)}`} alt={actor.name} />}
                   <strong>{actor.name}</strong>
                   <span>{actor.character}</span>
                 </Link>
@@ -765,7 +769,7 @@ export default function DetailPage({ mediaType }: DetailPageProps) {
       </section>
       <Dialog open={!!ratingTarget} onOpenChange={(open) => !open && closeRatingDialog()}>
         <DialogContent className={`rating-dialog ${ratingStep === "thanks" ? "is-thanks" : ""}`} showCloseButton={false}>
-          <img src="/illustrations/modal-rating.jpg" alt="A movie fan celebrating a five-star rating" className="modal-illustration modal-illustration-rating" />
+          <Image src="/illustrations/modal-rating.jpg" alt="A movie fan celebrating a five-star rating" className="modal-illustration modal-illustration-rating" width={960} height={540} quality={75} />
           <div className="rating-dialog-header">
             <span className="rating-dialog-icon-spacer" />
             <DialogTitle className="rating-dialog-title">

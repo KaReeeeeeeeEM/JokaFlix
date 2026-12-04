@@ -3,6 +3,7 @@
 import * as React from "react";
 import { FlipClockValue } from "./FlipClockValue";
 import Link from "next/link";
+import Image from "next/image";
 import { CalendarDays, Ghost, Heart, MoonStar, PartyPopper, Tag, TreePine, type LucideIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
@@ -45,8 +46,8 @@ function holidayGreeting(holiday: Holiday) {
   if (holiday.palette === "eid") return { title: `Eid Mubarak!`, note: "Wishing you a day filled with warmth, generosity, and the people who make every story brighter. Find a film to enjoy together." };
   if (holiday.palette === "new-year") return { title: "Here’s to a bright new year!", note: "May the year ahead bring fresh beginnings, good company, and stories that stay with you. Choose a first watch for the year." };
   if (holiday.palette === "valentine") return { title: "Happy Valentine’s Day!", note: "Here’s to the people who make every moment a little more meaningful—and the stories you’ll love sharing." };
-  if (holiday.palette === "halloween") return { title: "Happy Halloween!", note: "May your night bring just the right amount of mystery, mischief, and movie magic. Pick a story for the occasion." };
-  if (holiday.palette === "black-friday") return { title: "Happy Black Friday!", note: "Make a little room for a big-screen favorite and a well-earned night in." };
+  if (holiday.palette === "halloween") return { title: "Happy Halloween!", note: "Bring just the right amount of mystery, mischief, and movie magic to your day. Pick a story for the occasion." };
+  if (holiday.palette === "black-friday") return { title: "Happy Black Friday!", note: "Make a little room for a big-screen favorite and some well-earned downtime." };
   if (holiday.palette === "thanksgiving") return { title: "Happy Thanksgiving!", note: "May your table be full, your company be good, and your next watch bring everyone together." };
   return { title: `Happy ${holiday.name}!`, note: "Wishing you a beautiful day with the people and stories you love." };
 }
@@ -103,14 +104,14 @@ export default function HolidayCountdown() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="holiday-dialog" showCloseButton={false}>
         {celebratingToday && <div className="holiday-confetti" aria-hidden="true">{confetti.map((piece) => <i key={piece.id} style={{ "--confetti-x": piece.left, "--confetti-delay": piece.delay, "--confetti-duration": piece.duration, "--confetti-color": piece.color, "--confetti-rotate": piece.rotate } as React.CSSProperties} />)}</div>}
-        <img src="/illustrations/holiday-watch-party.jpg" alt="Friends and family watching a movie together" className="modal-illustration holiday-modal-illustration" />
+        <Image src="/illustrations/holiday-watch-party.jpg" alt="Friends and family watching a movie together" className="modal-illustration holiday-modal-illustration" width={960} height={540} quality={75} />
         <p className="section-kicker">{celebratingToday ? "A little something for today" : "Save the date"}</p>
         <DialogTitle>{celebratingToday ? greeting.title : `${holiday.name} is getting closer`}</DialogTitle>
         <DialogDescription>{celebratingToday ? greeting.note : `${holiday.note} We’ll have a hand-picked watch ready for the occasion.`}</DialogDescription>
         {!celebratingToday && <div className="holiday-dialog-countdown" role="timer" aria-label={`${holiday.name} in ${countdown.map(({ value, label }) => `${value} ${label.toLowerCase()}`).join(", ")}`}>
           {countdown.map(({ value, label }) => <div key={label}><strong><FlipClockValue value={value} /></strong><span>{label}</span></div>)}
         </div>}
-        <Button asChild className="auth-primary-button"><Link href="/movies" onClick={() => setOpen(false)}>{celebratingToday ? "Pick tonight’s story" : "Find a movie"}</Link></Button>
+        <Button asChild className="auth-primary-button"><Link href="/movies" onClick={() => setOpen(false)}>{celebratingToday ? "Choose a holiday story" : "Find a movie"}</Link></Button>
       </DialogContent>
     </Dialog>
     </>

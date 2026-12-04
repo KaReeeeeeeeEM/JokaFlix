@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MailCheck, RotateCcw } from "lucide-react";
@@ -138,7 +139,7 @@ export default function VerifyEmailPage() {
         </div>
 
         <aside className="auth-carousel-panel" aria-label="Confirm your JokaFlix account">
-          <img src="/illustrations/auth-verification.jpg" alt="A movie fan checking a verification message on their phone" className="auth-carousel-bg" />
+          <Image fill priority sizes="(max-width: 1199px) 100vw, 42vw" quality={75} src="/illustrations/auth-verification.jpg" alt="A movie fan checking a verification message on their phone" className="auth-carousel-bg" />
           <div className="auth-carousel-copy"><p className="auth-carousel-kicker">ONE QUICK CHECK</p><h2>Then you’re in.</h2><p>Verify your email to keep your ratings, saved releases, and watchlist in sync.</p></div>
           <span className="auth-legal-note">© 2026 JokaFlix. All stories welcome.</span>
         </aside>

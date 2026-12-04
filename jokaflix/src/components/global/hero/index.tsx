@@ -5,10 +5,11 @@ import { useFetch } from "../../../api"
 import type { TrendingMovie } from "../../../../types"
 import { Clock3, Plus, Play, Star } from "lucide-react"
 import Link from "next/link"
+import Image from "next/image"
 import { Ripple } from "../../ui/ripple"
 
 const imageUrl = (path?: string) =>
-  path ? `https://image.tmdb.org/t/p/original${path}` : ""
+  path ? `https://image.tmdb.org/t/p/w1280${path}` : ""
 
 const thumbUrl = (path?: string) =>
   path ? `https://image.tmdb.org/t/p/w342${path}` : ""
@@ -29,7 +30,6 @@ const genreNames: Record<number, string> = {
 export function Hero() {
   const [activeIndex, setActiveIndex] = React.useState(0)
   const [displayedImage, setDisplayedImage] = React.useState("")
-  const [imageReady, setImageReady] = React.useState(false)
 
   const { data, loading } = useFetch<{ results: TrendingMovie[] }>(
     { url: `https://api.themoviedb.org/3/trending/movie/day?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}` }
@@ -66,35 +66,31 @@ export function Hero() {
 
   React.useEffect(() => {
     if (!activeImage) return
-    let cancelled = false
-    const nextImage = new Image()
-    setImageReady(false)
-    nextImage.onload = () => {
-      if (cancelled) return
-      setDisplayedImage(activeImage)
-      requestAnimationFrame(() => setImageReady(true))
-    }
-    nextImage.src = activeImage
-
-    return () => {
-      cancelled = true
-    }
+    setDisplayedImage("")
   }, [activeImage])
 
   return (
     <section id="top" className="cinema-home-hero reveal-up">
-      {loading || !activeMovie || !displayedImage ? (
+      {loading || !activeMovie ? (
         <>
           <div className="cinema-home-loading" role="status" aria-label="Loading featured titles"><Ripple /></div>
           <div className="cinema-home-shade" />
         </>
       ) : (
         <>
-          <div
-            className={`cinema-home-bg ${imageReady ? "is-ready" : ""}`}
-            style={{ backgroundImage: `url(${displayedImage})` }}
-            aria-hidden="true"
-          />
+          <div className={`cinema-home-bg ${displayedImage === activeImage ? "is-ready" : ""}`} aria-hidden="true">
+            <Image
+              key={activeMovie.id}
+              src={activeImage}
+              alt=""
+              fill
+              sizes="100vw"
+              quality={75}
+              fetchPriority={activeIndex === 0 ? "high" : "auto"}
+              onLoad={() => setDisplayedImage(activeImage)}
+              style={{ objectFit: "cover" }}
+            />
+          </div>
           <div className="cinema-home-shade" />
           <div className="cinema-home-copy" key={`copy-${activeMovie.id}`}>
             <div className="cinema-home-genres">
@@ -129,7 +125,7 @@ export function Hero() {
                 aria-label={`Show ${movie.title || movie.name}`}
                 style={{ "--thumb-index": index } as React.CSSProperties}
               >
-                <img src={thumbUrl(movie.backdrop_path || movie.poster_path)} alt="" />
+                <Image src={thumbUrl(movie.backdrop_path || movie.poster_path)} alt="" fill sizes="(max-width: 640px) 25vw, 110px" quality={75} />
               </button>
             ))}
             <span className="cinema-thumb-progress" />
