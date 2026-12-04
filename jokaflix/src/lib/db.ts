@@ -69,6 +69,16 @@ function normalizeDatabaseError(error: unknown) {
   return normalized;
 }
 
+function logPoolError(label: string, error: unknown) {
+  const nested = findNestedError(error);
+  const code = nested && "code" in nested && typeof nested.code === "string" ? nested.code : undefined;
+  const name = nested?.name || (error instanceof Error ? error.name : "UnknownError");
+
+  // Driver errors can include their connection config, including DATABASE_URL.
+  // Log only non-sensitive diagnostics instead of serializing the full error.
+  console.error(label, { name, ...(code ? { code } : {}) });
+}
+
 function wrapPool<T extends AppPool>(poolToWrap: T): T {
   const poolRecord = poolToWrap as unknown as {
     [poolWrapped]?: boolean;
@@ -191,7 +201,7 @@ function createPool() {
       connectionString: normalizedConnectionString,
     });
     neonPool.on("error", (error: Error) => {
-      console.error("[JokaFlix database] Neon pool error", error);
+      logPoolError("[JokaFlix database] Neon pool error", error);
     });
     return neonPool;
   }
@@ -199,7 +209,7 @@ function createPool() {
   if (isNeonConnection && normalizedConnectionString) {
     const pgPool = new PgPool(createNeonPgPoolConfig(normalizedConnectionString));
     pgPool.on("error", (error: Error) => {
-      console.error("[JokaFlix database] Neon Postgres pool error", error);
+      logPoolError("[JokaFlix database] Neon Postgres pool error", error);
     });
     return pgPool;
   }
@@ -211,7 +221,7 @@ function createPool() {
     max: 5,
   });
   pgPool.on("error", (error: Error) => {
-    console.error("[JokaFlix database] Postgres pool error", error);
+    logPoolError("[JokaFlix database] Postgres pool error", error);
   });
   return pgPool;
 }
