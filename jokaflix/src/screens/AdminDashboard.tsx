@@ -186,7 +186,13 @@ type CampaignRecipientMode = "all" | "selected";
 type CampaignPosterItem = TitleRank & { type: string; imageUrl?: string };
 
 const chartColors = ["#e50914", "#38bdf8", "#22c55e", "#facc15", "#f97316", "#a78bfa"];
-const tooltipStyle = { background: "#101010", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 8, color: "#fff" };
+const tooltipStyle = {
+  background: "var(--app-panel-strong)",
+  border: "1px solid var(--app-border)",
+  borderRadius: 12,
+  color: "var(--app-text)",
+  boxShadow: "0 12px 32px var(--app-shadow)",
+};
 
 const durationOptions: { id: AdminDuration; label: string }[] = [
   { id: "today", label: "Today" },
@@ -730,15 +736,18 @@ function CampaignUserSelect({
 }
 
 function AdminAccountMenu({ admin, onViewProfile }: { admin: AdminUser; onViewProfile: () => void }) {
-  const router = useRouter();
   const displayName = admin.username || admin.name || admin.email || "JokaFlix Admin";
   const initials = displayName.trim().slice(0, 1).toUpperCase() || "J";
   const email = admin.email || "No email";
 
   const handleLogout = async () => {
-    await authClient.signOut();
+    const result = await authClient.signOut();
+    if (result.error) {
+      toast.error(result.error.message || "Could not sign out");
+      return;
+    }
     notifyAuthChanged({ signedOut: true, user: null, profile: null });
-    router.replace("/signin");
+    window.location.replace("/signin");
   };
 
   return (

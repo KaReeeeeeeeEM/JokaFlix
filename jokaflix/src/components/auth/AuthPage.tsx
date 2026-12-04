@@ -417,7 +417,9 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   const signInWithGoogle = async () => {
     setLoading(true);
     try {
-      const result = await authClient.signIn.social({ provider: "google", callbackURL: nextPath });
+      const safeNext = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/profile";
+      const callbackURL = "/auth/callback?next=" + encodeURIComponent(safeNext);
+      const result = await authClient.signIn.social({ provider: "google", callbackURL });
       if (result.error) throw new Error(result.error.message || "Google sign-in could not start");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Google sign-in could not start");

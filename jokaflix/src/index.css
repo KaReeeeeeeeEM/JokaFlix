@@ -399,7 +399,7 @@ html:not(.dark) .mobile-bottom-nav {
     padding: 0.38rem 0.5rem 0.38rem 0.65rem !important;
   }
 
-  .site-header.is-island .header-brand span {
+  .site-header.is-island .header-brand > span:last-child {
     display: none;
   }
 }
@@ -10688,6 +10688,21 @@ body.is-admin-console .mobile-bottom-nav {
   padding: clamp(1rem, 2vw, 1.35rem);
 }
 
+.admin-console-page .recharts-cartesian-grid-horizontal line {
+  stroke: var(--app-border);
+  stroke-dasharray: 3 5;
+}
+
+.admin-console-page .recharts-cartesian-axis-tick-value {
+  fill: var(--app-muted);
+  font-size: 0.72rem;
+}
+
+.admin-console-page .recharts-legend-item-text {
+  color: var(--app-muted) !important;
+  font-size: 0.78rem;
+}
+
 .admin-console-panel.is-wide {
   grid-column: span 2;
 }
@@ -13948,7 +13963,7 @@ body.is-admin-console .mobile-bottom-nav {
     min-height: 64px;
   }
 
-  .header-brand span,
+  .header-brand > span:last-child,
   .header-actions > a,
   .header-actions > button:nth-last-of-type(1) {
     display: none;
@@ -14062,7 +14077,7 @@ body.is-admin-console .mobile-bottom-nav {
     grid-template-columns: 58px minmax(430px, 1fr) auto;
   }
 
-  .header-brand span,
+  .header-brand > span:last-child,
   .header-watchlist-button {
     display: none !important;
   }
@@ -17773,3 +17788,165 @@ body#app-font-uniform, body#app-font-uniform *, body#app-font-uniform *::before,
   .auth-page-brand { left: 1rem !important; }
   .auth-theme-toggle { right: 1rem !important; }
 }
+
+/* Keep a visible JokaFlix mark on compact and tablet navigation. */
+@media (max-width: 1279px) {
+  .site-header .header-brand,
+  .site-header .seasonal-brand-mark,
+  .site-header .header-brand .brand-mark {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .site-header .header-brand .brand-mark > img {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+
+/* Leave a clear gap between the title and playback progress on continue cards. */
+.movie-card:has(> .movie-card-progress) .movie-card-body {
+  bottom: 2rem !important;
+}
+
+.movie-card-progress {
+  bottom: 0.65rem !important;
+}
+
+/* Use UniEats-style connected metric strips and card-based dashboard sections. */
+.admin-console-page {
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(229, 9, 20, 0.075), transparent 34%),
+    var(--app-bg);
+}
+
+.admin-console-sidenav {
+  background: color-mix(in oklab, var(--app-panel-strong) 94%, var(--app-bg));
+  box-shadow: 12px 0 40px rgba(0, 0, 0, 0.09);
+}
+
+.admin-console-sidenav nav button,
+.admin-console-tabs button {
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+}
+
+.admin-console-stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 1rem;
+  background: var(--app-panel-strong);
+  box-shadow: 0 12px 36px var(--app-shadow);
+}
+
+.admin-console-stat {
+  display: grid;
+  grid-template-areas: "icon label" "icon value" "icon detail";
+  grid-template-columns: 2.65rem minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 0.85rem;
+  row-gap: 0.22rem;
+  min-width: 0;
+  min-height: 7.5rem;
+  border: 0;
+  border-right: 1px solid var(--app-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 1.1rem clamp(0.9rem, 1.8vw, 1.5rem);
+}
+
+.admin-console-stat:last-child { border-right: 0; }
+.admin-console-stat > span { grid-area: icon; width: 2.55rem; height: 2.55rem; border-radius: 0.8rem; }
+.admin-console-stat > p { grid-area: label; min-width: 0; margin: 0; font-size: 0.72rem; letter-spacing: 0.025em; }
+.admin-console-stat > strong { grid-area: value; min-width: 0; font-size: clamp(1.45rem, 2.1vw, 2.05rem); }
+.admin-console-stat > small { grid-area: detail; min-width: 0; overflow: hidden; color: var(--app-muted); text-overflow: ellipsis; white-space: nowrap; }
+
+.admin-console-panel {
+  border-radius: 1rem;
+  background: var(--app-panel-strong);
+  box-shadow: 0 12px 36px var(--app-shadow);
+  backdrop-filter: none;
+  padding: clamp(1rem, 1.8vw, 1.5rem);
+}
+
+.admin-console-topbar {
+  align-items: center;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--app-border);
+  border-radius: 1rem;
+  background: var(--app-panel-strong);
+  padding: 1rem clamp(1rem, 2vw, 1.5rem);
+}
+
+.admin-console-topbar h1 {
+  font-size: clamp(1.9rem, 3.2vw, 3.2rem);
+  font-weight: 850;
+  line-height: 1.05;
+}
+
+.admin-console-topbar span { margin-top: 0.45rem; font-size: 0.82rem; }
+.admin-console-topbar-actions { align-items: center; }
+
+.admin-console-topbar-actions button,
+.admin-console-page-actions button,
+.admin-console-tabs button,
+.admin-console-mobile-menu,
+.admin-console-drawer-close,
+.admin-console-collapse {
+  min-height: 2.65rem;
+  border-radius: 0.7rem;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (max-width: 900px) {
+  .admin-console-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .admin-console-stat:nth-child(odd) { border-right: 1px solid var(--app-border); }
+  .admin-console-stat:nth-child(even) { border-right: 0; }
+  .admin-console-stat:nth-child(-n+2) { border-bottom: 1px solid var(--app-border); }
+}
+
+@media (max-width: 640px) {
+  .admin-console-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .admin-console-stat { grid-template-columns: 2.2rem minmax(0, 1fr); column-gap: 0.55rem; min-height: 6.5rem; padding: 0.8rem; }
+  .admin-console-stat > span { width: 2.1rem; height: 2.1rem; border-radius: 0.65rem; }
+  .admin-console-stat > strong { font-size: 1.45rem; }
+  .admin-console-topbar { align-items: flex-start; }
+}
+
+.auth-callback-page {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.auth-callback-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  width: min(100%, 34rem);
+  border: 1px solid var(--app-border);
+  border-radius: 1.25rem;
+  background: var(--app-panel-strong);
+  padding: clamp(1.5rem, 5vw, 3rem);
+  text-align: center;
+}
+
+.auth-callback-card h1 { color: var(--app-text); font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 850; line-height: 1.05; }
+.auth-callback-card > p:last-of-type { color: var(--app-muted); line-height: 1.6; }
+.auth-callback-card .auth-primary-button { display: inline-flex; width: min(100%, 22rem); min-height: 3.25rem; align-items: center; justify-content: center; border-radius: 0.75rem; color: #fff; text-decoration: none; }
+.auth-callback-spinner { width: 2.3rem; height: 2.3rem; border: 3px solid rgba(229,9,20,.2); border-top-color: #e50914; border-radius: 50%; animation: auth-callback-spin 750ms linear infinite; }
+@keyframes auth-callback-spin { to { transform: rotate(360deg); } }
