@@ -17689,3 +17689,51 @@ body#app-font-uniform, body#app-font-uniform *, body#app-font-uniform *::before,
   .auth-page-brand { left:1.2rem !important; right:auto !important; }
   .auth-theme-toggle { top:1.2rem !important; right:1.2rem !important; left:auto !important; }
 }
+
+/* Keep the opening brand reveal in one piece with a gentle fade. */
+.jokaflix-splash {
+  gap: 0.15rem;
+  background: radial-gradient(circle at 50% 45%, rgba(229, 9, 20, 0.17), transparent 24%), #050505 !important;
+  animation: jfSplashFadeIn 1250ms ease-out both !important;
+}
+
+.jokaflix-splash.is-leaving {
+  animation: jfSplashFadeOut 700ms ease-in forwards !important;
+}
+
+.splash-paint-stage {
+  width: clamp(150px, 20vw, 220px);
+  height: clamp(150px, 20vw, 220px);
+  filter: drop-shadow(0 18px 56px rgba(229, 9, 20, 0.36));
+}
+
+.splash-logo-fragments,
+.splash-brush-trail,
+.splash-light-beams {
+  display: none !important;
+  animation: none !important;
+}
+
+.splash-logo-complete {
+  position: relative;
+  opacity: 0;
+  filter: none !important;
+  transform: none !important;
+  animation: jfSplashContentFade 1550ms 180ms ease-out forwards !important;
+}
+
+.jokaflix-splash-name {
+  opacity: 0;
+  transform: none;
+  animation: jfSplashContentFade 1600ms 380ms ease-out forwards !important;
+}
+
+.jokaflix-splash-tagline {
+  opacity: 0;
+  transform: none;
+  animation: jfSplashContentFade 1500ms 560ms ease-out forwards !important;
+}
+
+@keyframes jfSplashFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes jfSplashFadeOut { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@keyframes jfSplashContentFade { from { opacity: 0; } to { opacity: 1; } }
