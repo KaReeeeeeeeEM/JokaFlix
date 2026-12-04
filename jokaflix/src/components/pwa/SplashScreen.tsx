@@ -9,7 +9,6 @@ let splashShownInThisDocument = false;
 export default function SplashScreen() {
   const [visible, setVisible] = React.useState(false);
   const [leaving, setLeaving] = React.useState(false);
-  const [soundPlayed, setSoundPlayed] = React.useState(false);
   const soundPlayedRef = React.useRef(false);
   const initializedRef = React.useRef(false);
 
@@ -55,7 +54,6 @@ export default function SplashScreen() {
       });
 
       soundPlayedRef.current = true;
-      setSoundPlayed(true);
       window.setTimeout(() => void audio?.close(), 3600);
     } catch {
       void audio?.close();
@@ -93,18 +91,12 @@ export default function SplashScreen() {
   return (
     <div className={`jokaflix-splash ${leaving ? "is-leaving" : ""}`} aria-label="Loading JokaFlix" onPointerDown={playBrandSting}>
       <div className="splash-paint-stage" aria-hidden="true">
-        <div className="splash-logo-fragments">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <span key={index} style={{ "--fragment-index": index } as React.CSSProperties}>
-              <BrandMark size={260} priority />
-            </span>
-          ))}
-        </div>
         <div className="splash-logo-complete">
           <BrandMark size={260} priority />
         </div>
-        <span className="splash-brush-trail" />
       </div>
+      <div className="jokaflix-splash-name" aria-hidden="true">JokaFlix</div>
+      <div className="jokaflix-splash-tagline" aria-hidden="true">Stories for every screen</div>
     </div>
   );
 }

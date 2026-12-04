@@ -5,11 +5,10 @@ import { BellRing, CalendarDays, Clapperboard, FlaskConical } from "lucide-react
 import toast from "react-hot-toast";
 import { Button } from "../ui/button";
 import { DashRing } from "../ui/dash-ring";
-
-type PushConfig = { apiKey: string; authDomain?: string; projectId: string; storageBucket?: string; messagingSenderId: string; appId: string; vapidKey: string };
+import { getFirebasePushRuntime, type FirebasePushConfig } from "../../lib/firebase-push-client";
 
 export default function PushNotificationSettings() {
-  const [config, setConfig] = React.useState<PushConfig | null>(null);
+  const [config, setConfig] = React.useState<FirebasePushConfig | null>(null);
   const [enabled, setEnabled] = React.useState(false);
   const [releases, setReleases] = React.useState(true);
   const [holidays, setHolidays] = React.useState(true);
@@ -23,11 +22,26 @@ export default function PushNotificationSettings() {
       .then(async ([configResponse, prefs]) => {
         if (configResponse?.ready) setConfig(configResponse.config);
         if (prefs) { setReleases(prefs.releases_enabled !== false); setHolidays(prefs.holidays_enabled !== false); setReleaseEmails(prefs.release_emails_enabled === true); }
-        const token = typeof window !== "undefined" ? localStorage.getItem("jokaflix-push-token") : null;
+        let token = typeof window !== "undefined" ? localStorage.getItem("jokaflix-push-token") : null;
         if (!token || !configResponse?.ready || !("Notification" in window) || Notification.permission !== "granted") {
           if (active) setEnabled(false);
           return;
         }
+
+        const runtime = await getFirebasePushRuntime(configResponse.config);
+        if (!runtime?.token) {
+          if (active) setEnabled(false);
+          return;
+        }
+
+        if (runtime.token !== token) {
+          const saveResponse = await fetch("/api/push/subscriptions", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: runtime.token, deviceLabel: navigator.userAgent.slice(0, 90) }) });
+          if (!saveResponse.ok) throw new Error("Could not refresh this device’s push subscription");
+          await fetch("/api/push/subscriptions", { method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+          localStorage.setItem("jokaflix-push-token", runtime.token);
+          token = runtime.token;
+        }
+
         const response = await fetch("/api/push/subscriptions", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, check: true }) });
         const status = response.ok ? await response.json() : null;
         if (active) setEnabled(status?.subscribed === true);
@@ -51,19 +65,16 @@ export default function PushNotificationSettings() {
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") throw new Error("Allow browser notifications to receive release alerts");
-      const { initializeApp, getApps } = await import("firebase/app");
-      const { getMessaging, getToken, isSupported } = await import("firebase/messaging");
-      if (!(await isSupported())) throw new Error("Push notifications are not available in this browser");
-      const app = getApps().find((item) => item.name === "jokaflix-web-push") || initializeApp(config, "jokaflix-web-push");
-      const messaging = getMessaging(app);
-      const encoded = encodeURIComponent(JSON.stringify(config));
-      const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?config=${encoded}`);
-      await navigator.serviceWorker.ready;
-      if (!registration.active) throw new Error("The push service worker is still starting. Try again in a moment.");
-      const token = await getToken(messaging, { vapidKey: config.vapidKey, serviceWorkerRegistration: registration });
+      const runtime = await getFirebasePushRuntime(config);
+      if (!runtime) throw new Error("Push notifications are not available in this browser");
+      const token = runtime.token;
       if (!token) throw new Error("Firebase could not create a device subscription");
       const response = await fetch("/api/push/subscriptions", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, deviceLabel: navigator.userAgent.slice(0, 90) }) });
       if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || "Could not save this device"); }
+      const previousToken = localStorage.getItem("jokaflix-push-token");
+      if (previousToken && previousToken !== token) {
+        await fetch("/api/push/subscriptions", { method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: previousToken }) });
+      }
       localStorage.setItem("jokaflix-push-token", token);
       setEnabled(true);
       toast.success("Release alerts are on");
@@ -77,11 +88,10 @@ export default function PushNotificationSettings() {
       const token = localStorage.getItem("jokaflix-push-token");
       if (config && "serviceWorker" in navigator) {
         try {
-          const { initializeApp, getApps } = await import("firebase/app");
-          const { deleteToken, getMessaging, isSupported } = await import("firebase/messaging");
-          if (await isSupported()) {
-            const app = getApps().find((item) => item.name === "jokaflix-web-push") || initializeApp(config, "jokaflix-web-push");
-            await deleteToken(getMessaging(app));
+          const runtime = await getFirebasePushRuntime(config);
+          if (runtime) {
+            const { deleteToken } = await import("firebase/messaging");
+            await deleteToken(runtime.messaging);
           }
         } catch { /* The server subscription is still removed below. */ }
       }
@@ -101,7 +111,7 @@ export default function PushNotificationSettings() {
       const response = await fetch("/api/push/test", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "We could not send the preview just yet.");
-      toast.success("A sample release alert is on its way to this device.");
+      toast.success("Firebase accepted the preview. Check your browser or system notifications.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not send the push preview"); }
     finally { setTesting(false); }
   };
