@@ -18,10 +18,24 @@ export async function GET() {
     query(`select media_type, tmdb_id, title, poster_path, backdrop_path, season, episode, progress_seconds, duration_seconds, watched_at from user_watch_history where user_id = $1 order by watched_at desc limit 30`, [user.id]),
   ]);
 
+  let currentProfile = profile.rows[0] || null;
+  const providerImage = typeof user.image === "string" ? user.image : null;
+  if (!currentProfile?.avatar_url && providerImage) {
+    await query(
+      `insert into user_profiles (user_id, avatar_url)
+       values ($1, $2)
+       on conflict (user_id) do update set
+         avatar_url = coalesce(nullif(btrim(user_profiles.avatar_url), ''), excluded.avatar_url),
+         updated_at = now()`,
+      [user.id, providerImage]
+    );
+    currentProfile = { ...currentProfile, avatar_url: providerImage };
+  }
+
   return NextResponse.json(
     {
       user,
-      profile: profile.rows[0] || null,
+      profile: currentProfile,
       ratings: ratings.rows,
       watchLater: watchLater.rows,
       continueWatching: history.rows,

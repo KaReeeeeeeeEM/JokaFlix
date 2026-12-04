@@ -3,8 +3,13 @@
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { flushSync } from "react-dom";
 
 import { Button } from "../../ui/button";
+
+type TransitionDocument = Document & {
+  startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+};
 
 export function ThemeToggle() {
   const { setTheme } = useTheme();
@@ -24,9 +29,33 @@ export function ThemeToggle() {
     return () => observer.disconnect();
   }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
     const nextTheme = document.documentElement.classList.contains("dark") ? "light" : "dark";
-    setTheme(nextTheme);
+    const applyTheme = () => {
+      flushSync(() => setTheme(nextTheme));
+      document.documentElement.classList.remove(nextTheme === "dark" ? "light" : "dark");
+      document.documentElement.classList.add(nextTheme);
+    };
+    const transitionDocument = document as TransitionDocument;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!transitionDocument.startViewTransition || prefersReducedMotion) {
+      applyTheme();
+      setIsDark(nextTheme === "dark");
+      setIsReady(true);
+      return;
+    }
+
+    const x = event.clientX;
+    const y = event.clientY;
+    const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const transition = transitionDocument.startViewTransition(applyTheme);
+    void transition.ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+        { duration: 550, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" },
+      );
+    });
     setIsDark(nextTheme === "dark");
     setIsReady(true);
   };

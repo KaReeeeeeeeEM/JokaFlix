@@ -204,12 +204,11 @@ export default function Header() {
     if (isSigningOut) return;
     setIsSigningOut(true);
     try {
-      await authClient.signOut();
+      const result = await authClient.signOut();
+      if (result.error) throw new Error(result.error.message || "Could not sign out");
       notifyAuthChanged({ signedOut: true, user: null, profile: null });
-      await session.refetch();
       toast.success("Signed out");
-      router.replace("/");
-      router.refresh();
+      window.location.replace("/");
     } catch {
       toast.error("Could not sign out. Please try again.");
     } finally {

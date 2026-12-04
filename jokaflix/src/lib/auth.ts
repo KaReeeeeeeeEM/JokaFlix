@@ -35,16 +35,18 @@ const authOrigins = Array.from(
 );
 
 async function upsertProfile(user: Record<string, unknown>) {
+  const image = typeof user.image === "string" ? user.image : null;
   await query(
     `
-      insert into user_profiles (user_id, nationality, gender)
-      values ($1, $2, $3)
+      insert into user_profiles (user_id, nationality, gender, avatar_url)
+      values ($1, $2, $3, $4)
       on conflict (user_id) do update set
         nationality = excluded.nationality,
         gender = excluded.gender,
+        avatar_url = coalesce(nullif(btrim(user_profiles.avatar_url), ''), excluded.avatar_url),
         updated_at = now()
     `,
-    [user.id, user.nationality || null, user.gender || null]
+    [user.id, user.nationality || null, user.gender || null, image]
   );
 }
 
