@@ -14905,8 +14905,13 @@ h6,
 
 .search-list-panel {
   width: 100%;
+  min-height: 0;
+  flex: 1;
   max-height: none;
-  overflow: visible;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   border: 0;
   background: transparent;
 }
