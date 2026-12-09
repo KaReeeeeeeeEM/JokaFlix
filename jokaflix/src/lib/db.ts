@@ -382,6 +382,36 @@ export async function ensureAppSchema() {
 
     create index if not exists admin_report_templates_created_at_idx
       on admin_report_templates (created_at desc);
+
+    create table if not exists user_feedback (
+      id text primary key,
+      user_id text references "user"(id) on delete set null,
+      rating integer not null check (rating between 1 and 5),
+      review text,
+      created_at timestamptz not null default now()
+    );
+    create index if not exists user_feedback_created_at_idx on user_feedback (created_at desc);
+
+    create table if not exists account_deletion_requests (
+      id text primary key,
+      user_id text not null references "user"(id) on delete cascade,
+      reason text,
+      status text not null default 'pending' check (status in ('pending', 'reviewing', 'completed', 'cancelled')),
+      created_at timestamptz not null default now(),
+      updated_at timestamptz not null default now(),
+      unique (user_id, status)
+    );
+    create index if not exists account_deletion_requests_created_at_idx on account_deletion_requests (created_at desc);
+
+    create table if not exists admin_campaigns (
+      id text primary key,
+      subject text not null,
+      recipient_count integer not null default 0,
+      failed_count integer not null default 0,
+      sent_by text references "user"(id) on delete set null,
+      sent_at timestamptz not null default now()
+    );
+    create index if not exists admin_campaigns_sent_at_idx on admin_campaigns (sent_at desc);
   `);
 }
 

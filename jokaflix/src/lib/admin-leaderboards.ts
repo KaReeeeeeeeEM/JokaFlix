@@ -13,6 +13,7 @@ export type AdminLeaderboardRow = {
   media_type?: string;
   category?: string;
   actor?: string;
+  poster_path?: string | null;
 };
 
 export const adminLeaderboardTypes: AdminLeaderboardType[] = ["movies", "series", "genres", "users", "recent-activity"];

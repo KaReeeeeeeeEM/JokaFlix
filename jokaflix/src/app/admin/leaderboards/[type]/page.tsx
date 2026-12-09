@@ -42,6 +42,7 @@ export default async function Page({
     <AdminLeaderboardPage
       admin={admin}
       type={leaderboardType}
+      duration={duration}
       periodLabel={adminDurationLabel(duration)}
       rows={rows}
     />

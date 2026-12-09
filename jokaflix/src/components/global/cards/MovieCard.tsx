@@ -37,13 +37,15 @@ type MovieCardProps = {
   index?: number;
   active?: boolean;
   source?: string;
+  ranked?: boolean;
   onNavigate?: () => void;
   hrefOverride?: string;
   subtitle?: string;
   progress?: number;
+  trackClick?: boolean;
 };
 
-export function MovieCard({ movie, index, active = false, source, onNavigate, hrefOverride, subtitle, progress }: MovieCardProps) {
+export function MovieCard({ movie, index, active = false, source, ranked = false, onNavigate, hrefOverride, subtitle, progress, trackClick = true }: MovieCardProps) {
   const poster = movie.backdrop_path || movie.poster_path;
   const title = movie.title || movie.name || "Untitled";
   const isSeries = movie.media_type === "tv" || !!movie.first_air_date;
@@ -58,10 +60,10 @@ export function MovieCard({ movie, index, active = false, source, onNavigate, hr
   return (
     <Link
       href={href}
-      aria-label={`${hrefOverride ? "Resume watching" : "Open details for"} ${title}`}
-      className={`movie-card-link block ${active ? "is-mobile-active" : ""} ${source === "Trending Movies" ? "is-ranked" : ""} ${source === "Continue Watching" ? "continue-movie-card" : ""}`}
+      aria-label={`${hrefOverride && !trackClick ? "View analytics for" : hrefOverride ? "Resume watching" : "Open details for"} ${title}`}
+      className={`movie-card-link block ${active ? "is-mobile-active" : ""} ${ranked || source === "Trending Movies" ? "is-ranked" : ""} ${source === "Continue Watching" ? "continue-movie-card" : ""}`}
       onClick={() => {
-        trackAnalyticsEvent({
+        if (trackClick) trackAnalyticsEvent({
           eventType: "movie_click",
           mediaType,
           tmdbId: movie.id,
@@ -85,7 +87,7 @@ export function MovieCard({ movie, index, active = false, source, onNavigate, hr
         )}
         <span className="movie-card-shade" />
         {upcoming && releaseDate && <ReleaseTimer date={releaseDate} />}
-        {source === "Trending Movies" && typeof index === "number" && (
+        {(ranked || source === "Trending Movies") && typeof index === "number" && (
           <span className="movie-card-count">
             {source === "Trending Movies" ? index + 1 : String(index + 1).padStart(2, "0")}
           </span>
