@@ -15,6 +15,7 @@ import { ThemeToggle } from "../global/header/theme-toggle";
 import { toast } from "react-hot-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { DashRing } from "../ui/dash-ring";
+import ChristmasTreeAccent from "../brand/ChristmasTreeAccent";
 
 type AudioWindow = Window & {
   webkitAudioContext?: typeof AudioContext;
@@ -229,7 +230,11 @@ export default function Header() {
     <>
       <header className={`site-header fixed left-0 right-0 top-0 z-30 mx-auto flex w-full items-center justify-between px-4 py-5 md:px-10 ${isIsland ? "is-island" : ""}`}>
         <Link className="header-brand" href="/" aria-label="JokaFlix home">
-          <div className="seasonal-brand-mark"><BrandMark className="header-brand-mark" size={50} priority />{seasonalMark && (seasonalMark === "christmas" ? <svg aria-hidden="true" className="seasonal-mark-accent seasonal-santa-hat" viewBox="0 0 32 26"><path d="M5 20C8 9 15 3 23 2c-1 7 1 12 5 17l-23 1Z" fill="#e50914" stroke="#fff" strokeWidth="1.7" strokeLinejoin="round"/><path d="M4 19c6 2 15 2 24-.5l1 3c-7 3-17 3-25 .2l0-2.7Z" fill="#fff"/><circle cx="24" cy="3" r="2.7" fill="#fff"/></svg> : <span aria-hidden="true" className={`seasonal-mark-accent ${seasonalMark === "🇹🇿" ? "is-flag" : ""}`}>{seasonalMark}</span>)}</div>
+          <div className={`seasonal-brand-mark ${seasonalMark === "christmas" ? "is-christmas" : ""}`}>
+            {seasonalMark === "christmas" && <ChristmasTreeAccent />}
+            <BrandMark className="header-brand-mark" size={50} priority />
+            {seasonalMark && seasonalMark !== "christmas" && <span aria-hidden="true" className={`seasonal-mark-accent ${seasonalMark === "🇹🇿" ? "is-flag" : ""}`}>{seasonalMark}</span>}
+          </div>
           <span>JokaFlix</span>
         </Link>
         <nav className="header-primary-nav hidden items-center rounded-full border border-[var(--app-border)] bg-[var(--app-panel)] p-1 text-xs font-semibold text-[var(--app-muted)] shadow-2xl shadow-black/10 backdrop-blur-xl lg:flex">

@@ -4,7 +4,7 @@ import * as React from "react";
 import { FlipClockValue } from "./FlipClockValue";
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarDays, Ghost, Heart, MoonStar, PartyPopper, Tag, TreePine, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, Ghost, Heart, MoonStar, PartyPopper, Tag, TreePine, type LucideIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
 
@@ -75,6 +75,7 @@ function holidayConfetti(palette: string) {
 
 export default function HolidayCountdown() {
   const [open, setOpen] = React.useState(false);
+  const [unread, setUnread] = React.useState(false);
   const [now, setNow] = React.useState(() => new Date());
   React.useEffect(() => {
     const tick = () => setNow(new Date());
@@ -83,6 +84,7 @@ export default function HolidayCountdown() {
     return () => window.clearInterval(timer);
   }, []);
   const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  React.useEffect(() => { setUnread(localStorage.getItem("jf-holiday-notification-read") !== dayKey); }, [dayKey]);
   const holiday = React.useMemo(() => nextHoliday(new Date(`${dayKey}T12:00:00`)), [dayKey]);
   const celebratingToday = holiday.date.getFullYear() === now.getFullYear() && holiday.date.getMonth() === now.getMonth() && holiday.date.getDate() === now.getDate();
   const days = Math.max(0, Math.ceil((holiday.date.getTime() - now.getTime()) / 86_400_000));
@@ -97,9 +99,9 @@ export default function HolidayCountdown() {
   const confetti = React.useMemo(() => holidayConfetti(holiday.palette), [holiday.palette]);
   return (
     <>
-    <button className="holiday-nav-trigger" type="button" onClick={() => setOpen(true)} aria-label={`${holiday.name} in ${days} days`} title={`${holiday.name} in ${days} days`}>
-      <CalendarDays aria-hidden="true" />
-      <span className="holiday-nav-days">{days}</span>
+    <button className="holiday-nav-trigger" type="button" onClick={() => { setOpen(true); setUnread(false); localStorage.setItem("jf-holiday-notification-read", dayKey); }} aria-label="Open notifications" title="Notifications">
+      <Bell aria-hidden="true" />
+      {unread && <span className="holiday-nav-unread-dot" aria-label="Unread notification" />}
     </button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="holiday-dialog" showCloseButton={false}>

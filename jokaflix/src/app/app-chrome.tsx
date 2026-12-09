@@ -11,6 +11,7 @@ import LoginNudge from "../components/auth/LoginNudge";
 import AuthSessionSync from "../components/auth/AuthSessionSync";
 import IdleScreensaver from "../components/global/screensaver/IdleScreensaver";
 import PushForegroundListener from "../components/pwa/PushForegroundListener";
+import RateUsPrompt from "../components/global/RateUsPrompt";
 
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
@@ -32,6 +33,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
         {showPublicChrome && <Header />}
         {showPublicChrome && <SearchDrawer />}
         {showPublicChrome && <IdleScreensaver />}
+        {showPublicChrome && <RateUsPrompt />}
       </Suspense>
       <Toaster position="bottom-right" toastOptions={{ className: "jokaflix-toast", duration: 3400, style: { background: "#171113", color: "#fff", border: "1px solid rgba(229,9,20,.38)", width: "min(380px, calc(100vw - 32px))", minHeight: "64px", padding: "16px 18px", fontSize: "14px", lineHeight: 1.4 }, iconTheme: { primary: "#ef1725", secondary: "#fff" } }} />
       <Suspense fallback={null}>{children}</Suspense>

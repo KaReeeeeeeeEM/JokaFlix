@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { getAdminUser } from "../../../../../lib/admin";
 import { ensureAppSchemaOnce, query } from "../../../../../lib/db";
 import { sendEmail } from "../../../../../lib/email";
@@ -6,6 +7,13 @@ import { jokaEmailTemplate } from "../../../../../lib/email-templates";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+export async function GET() {
+  if (!await getAdminUser()) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  await ensureAppSchemaOnce();
+  const result = await query(`select c.id, c.subject, c.recipient_count, c.failed_count, c.sent_at, coalesce(u.username, u.name, u.email, 'Admin') as sent_by from admin_campaigns c left join "user" u on u.id = c.sent_by order by c.sent_at desc limit 500`);
+  return NextResponse.json({ campaigns: result.rows }, { headers: { "Cache-Control": "no-store" } });
+}
 
 const fallbackCampaignBackdrop = "https://image.tmdb.org/t/p/original/3Rfvhy1Nl6sSGJwyjb0QiZzZYlB.jpg";
 
@@ -152,6 +160,8 @@ export async function POST(request: Request) {
   if (sent === 0) {
     return NextResponse.json({ error: "Campaign could not be sent to any recipient." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
+
+  await query(`insert into admin_campaigns (id, subject, recipient_count, failed_count, sent_by) values ($1, $2, $3, $4, $5)`, [randomUUID(), subject, sent, failed.length, admin.id]);
 
   return NextResponse.json({ sent, failed: failed.length }, { headers: { "Cache-Control": "no-store" } });
 }

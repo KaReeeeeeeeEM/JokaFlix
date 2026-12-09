@@ -10,13 +10,10 @@ import {
   CartesianGrid,
   Cell,
   ComposedChart,
-  Legend,
   Line,
   LineChart,
   Pie,
   PieChart,
-  ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
@@ -43,11 +40,11 @@ import {
   LineChartIcon,
   ListOrdered,
   LogOut,
-  Menu,
   MoreVertical,
+  PanelLeftClose,
+  PanelLeftOpen,
   PieChartIcon,
   Plus,
-  RefreshCw,
   ScrollText,
   Search,
   Send,
@@ -65,12 +62,15 @@ import {
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import type { AdminUser } from "../lib/admin";
+import { MovieCard } from "../components/global/cards/MovieCard";
+import type { TrendingMovie } from "../../types";
 import { authClient } from "../lib/auth-client";
 import { notifyAuthChanged } from "../lib/auth-events";
 import { ThemeToggle } from "../components/global/header/theme-toggle";
 import { Button } from "../components/ui/button";
 import { DashRing } from "../components/ui/dash-ring";
-import { Ripple } from "../components/ui/ripple";
+import { Skeleton } from "../components/ui/skeleton";
+import { ChartContainer, ChartLegend, ChartTooltip, ChartTooltipContent, type ChartConfig } from "../components/ui/chart";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -98,6 +98,7 @@ type Summary = {
 };
 
 type TitleRank = { title: string; media_type: string; tmdb_id: string | null; clicks: number; total_count?: number; poster_path?: string | null; backdrop_path?: string | null };
+type SelectedAdminTitle = { mediaType: "movie" | "tv"; tmdbId: string; title: string };
 type CategoryRank = { category: string; clicks: number; total_count?: number };
 type UserRank = { label: string; clicks: number; total_count?: number };
 type WeeklyPoint = { day: string; movies: number; series: number; clicks: number; users: number };
@@ -175,7 +176,7 @@ type AnalyticsData = {
   recentActivity: RecentActivity[];
 };
 
-type SectionId = "overview" | "traffic" | "content" | "users" | "leaderboards" | "audit" | "reports" | "campaign" | "ai" | "health" | "profile";
+type SectionId = "overview" | "traffic" | "content" | "users" | "leaderboards" | "audit" | "reports" | "campaign" | "ai" | "settings" | "feedback" | "account-deletions" | "profile";
 type LeaderboardTab = "movies" | "series" | "genres" | "users";
 type ReportType = "executive" | "activity" | "users" | "content" | "audit";
 type ReportFormat = "csv" | "pdf";
@@ -185,7 +186,16 @@ type CampaignPosterLayout = "strip" | "grid" | "hero";
 type CampaignRecipientMode = "all" | "selected";
 type CampaignPosterItem = TitleRank & { type: string; imageUrl?: string };
 
-const chartColors = ["#e50914", "#38bdf8", "#22c55e", "#facc15", "#f97316", "#a78bfa"];
+const chartColors = ["var(--primary)", "color-mix(in oklab, var(--primary) 62%, var(--app-text))", "color-mix(in oklab, var(--primary) 38%, var(--app-text))", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
+const dashboardChartConfig = {
+  clicks: { label: "Clicks", color: "var(--primary)" },
+  users: { label: "Users", color: "color-mix(in oklab, var(--primary) 48%, var(--app-text))" },
+  movies: { label: "Movies", color: "var(--primary)" },
+  series: { label: "Series", color: "color-mix(in oklab, var(--primary) 72%, var(--app-text))" },
+  active_hours: { label: "Active hours", color: "color-mix(in oklab, var(--primary) 48%, var(--app-text))" },
+  value: { label: "Activity", color: "var(--primary)" },
+  name: { label: "Category", color: "var(--primary)" },
+} satisfies ChartConfig;
 const tooltipStyle = {
   background: "var(--app-panel-strong)",
   border: "1px solid var(--app-border)",
@@ -229,7 +239,9 @@ const navItems: { id: SectionId; label: string; icon: LucideIcon }[] = [
   { id: "reports", label: "Reports", icon: FileText },
   { id: "campaign", label: "Campaign", icon: Send },
   { id: "ai", label: "AI Manager", icon: BrainCircuit },
-  { id: "health", label: "Health", icon: Gauge },
+  { id: "settings", label: "Settings", icon: Gauge },
+  { id: "feedback", label: "Feedback", icon: Heart },
+  { id: "account-deletions", label: "Account deletion requests", icon: Trash2 },
 ];
 
 const sectionIds: SectionId[] = [...navItems.map((item) => item.id), "profile"];
@@ -481,27 +493,104 @@ function useAnimatedPresence(open: boolean, delay = 260) {
   return present;
 }
 
-function AdminPageSkeleton({ section }: { section: SectionId }) {
+type SkeletonPanelKind = "chart" | "chart-wide" | "list" | "table" | "table-wide" | "form" | "form-wide" | "chat" | "heatmap" | "ranking-wide" | "health" | "profile-wide";
+
+const pageSkeletonPanels: Record<SectionId, SkeletonPanelKind[]> = {
+  overview: ["chart", "chart", "list", "list"],
+  traffic: ["chart-wide", "chart-wide", "chart", "chart"],
+  content: ["chart-wide", "chart", "list", "list"],
+  users: ["list", "chart", "chart-wide", "list"],
+  leaderboards: ["ranking-wide"],
+  audit: ["heatmap", "table-wide"],
+  reports: ["chart", "list", "table-wide"],
+  campaign: ["form-wide", "list"],
+  ai: ["chat"],
+  settings: ["profile-wide", "form-wide"],
+  feedback: ["table-wide"],
+  "account-deletions": ["table-wide"],
+  profile: ["profile-wide", "chart-wide", "chart", "list"],
+};
+
+function AdminSkeletonPanel({ kind }: { kind: SkeletonPanelKind }) {
+  const isWide = kind.endsWith("-wide") || kind === "heatmap" || kind === "health";
+  const rows = [0, 1, 2, 3, 4];
+
   return (
-    <div className="admin-console-loading" role="status" aria-label={`Loading ${section} dashboard`}>
-      <Ripple />
-    </div>
+    <article className={`admin-dashboard-skeleton-panel is-${kind}`} aria-hidden="true">
+      <header>
+        <div className="admin-dashboard-skeleton-heading">
+          <Skeleton className="admin-skeleton-kicker" />
+          <Skeleton className="admin-skeleton-title" />
+        </div>
+        <Skeleton className="admin-skeleton-icon" />
+      </header>
+      {kind === "chart" || kind === "chart-wide" ? (
+        <div className="admin-skeleton-chart-bars">
+          {[34, 54, 44, 82, 63, 95, 48, 70, 28, 58, 76, 41].map((height, index) => (
+            <Skeleton key={index} className="admin-skeleton-chart-bar" style={{ height: `${height}%` }} />
+          ))}
+        </div>
+      ) : kind === "heatmap" ? (
+        <div className="admin-skeleton-heatmap">
+          {Array.from({ length: 84 }, (_, index) => <Skeleton key={index} />)}
+        </div>
+      ) : kind === "form" || kind === "form-wide" ? (
+        <div className="admin-skeleton-form">
+          {rows.slice(0, 4).map((row) => <Skeleton key={row} className="admin-skeleton-input" />)}
+          <Skeleton className="admin-skeleton-action" />
+        </div>
+      ) : kind === "chat" ? (
+        <div className="admin-skeleton-chat">
+          <Skeleton /><Skeleton /><Skeleton /><Skeleton /><Skeleton />
+          <Skeleton className="admin-skeleton-input" />
+        </div>
+      ) : kind === "health" ? (
+        <div className="admin-skeleton-health-cards">{rows.slice(0, 3).map((row) => <Skeleton key={row} />)}</div>
+      ) : kind === "profile-wide" ? (
+        <div className="admin-skeleton-profile">
+          <Skeleton className="admin-skeleton-avatar" />
+          <div><Skeleton className="admin-skeleton-title" /><Skeleton className="admin-skeleton-kicker" /></div>
+        </div>
+      ) : (
+        <div className={`admin-skeleton-rows ${kind === "ranking-wide" ? "is-ranking" : ""}`}>
+          {rows.map((row) => (
+            <div className="admin-skeleton-row" key={row}>
+              <Skeleton className="admin-skeleton-row-mark" />
+              <div><Skeleton /><Skeleton /></div>
+              {kind === "ranking-wide" && <Skeleton className="admin-skeleton-row-value" />}
+            </div>
+          ))}
+        </div>
+      )}
+      {isWide && <span className="sr-only">Wide dashboard panel loading</span>}
+    </article>
+  );
+}
+
+function AdminPageSkeleton({ section }: { section: SectionId }) {
+  const isProfile = section === "profile";
+  const showsTabs = ["users", "leaderboards", "reports"].includes(section);
+
+  return (
+    <section className={`admin-dashboard-skeleton is-${section}`} role="status" aria-label={`Loading ${section} dashboard`}>
+      {section === "overview" && (
+        <div className="admin-dashboard-skeleton-hero">
+          <div><Skeleton className="admin-skeleton-kicker" /><Skeleton className="admin-skeleton-hero-title" /><Skeleton className="admin-skeleton-hero-copy" /></div>
+          <Skeleton className="admin-skeleton-hero-art" />
+        </div>
+      )}
+      {isProfile && <AdminSkeletonPanel kind="profile-wide" />}
+      {!isProfile && <div className="admin-dashboard-skeleton-stats">{[0, 1, 2, 3].map((item) => <div key={item}><Skeleton className="admin-skeleton-kicker" /><Skeleton className="admin-skeleton-stat" /><Skeleton className="admin-skeleton-kicker" /></div>)}</div>}
+      {showsTabs && <div className="admin-dashboard-skeleton-tabs">{[0, 1, 2, 3].map((item) => <Skeleton key={item} />)}</div>}
+      <div className="admin-dashboard-skeleton-grid">
+        {pageSkeletonPanels[section].map((kind, index) => <AdminSkeletonPanel key={`${kind}-${index}`} kind={kind} />)}
+      </div>
+    </section>
   );
 }
 
 function EmptyChart({ label }: { label: string }) {
   return <div className="admin-console-empty">{label}</div>;
-}
-
-function AdminRefreshOverlay() {
-  return (
-    <div className="admin-console-refresh-overlay" role="status" aria-live="polite" aria-label="Refreshing dashboard data">
-      <div>
-        <span />
-        <p>Refreshing dashboard data</p>
-      </div>
-    </div>
-  );
 }
 
 function Panel({
@@ -567,7 +656,7 @@ function AdminProfileChartCard({
   );
 }
 
-function StatCard({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: LucideIcon }) {
+export function StatCard({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: LucideIcon }) {
   return (
     <article className="admin-console-stat">
       <span>
@@ -580,12 +669,189 @@ function StatCard({ label, value, detail, icon: Icon }: { label: string; value: 
   );
 }
 
+type DashboardMetric = { label: string; value: string; detail: string };
+
+export function DashboardStatStrip({ metrics }: { metrics: DashboardMetric[] }) {
+  return (
+    <section className="admin-console-stat-grid admin-console-tonge-stats" aria-label="Dashboard summary">
+      {metrics.map((metric) => (
+        <article className="admin-console-tonge-stat" key={metric.label}>
+          <span>{metric.label}</span>
+          <strong>{metric.value}</strong>
+          <small>{metric.detail}</small>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function DashboardWelcomeHero() {
+  return (
+    <section className="admin-dashboard-welcome">
+      <div>
+        <p className="section-kicker">A better way to see the story</p>
+        <h2>Your JokaFlix platform, all in one view.</h2>
+        <p>Track what people watch, see who is tuning in, and keep every part of JokaFlix moving.</p>
+      </div>
+      <div className="admin-dashboard-welcome-art" aria-hidden="true" />
+    </section>
+  );
+}
+
+function DashboardWeeklyBars({
+  title,
+  detail,
+  points,
+  formatValue = formatNumber,
+}: {
+  title: string;
+  detail: string;
+  points: { label: string; value: number }[];
+  formatValue?: (value: number) => string;
+}) {
+  const visiblePoints = points.slice(-7);
+  const total = visiblePoints.reduce((sum, point) => sum + Math.max(0, point.value), 0);
+  const gradientId = `overview-area-${React.useId().replace(/:/g, "")}`;
+
+  return (
+    <article className="admin-dashboard-weekly-card">
+      <header>
+        <div>
+          <h3>{title}</h3>
+          <p>{detail}</p>
+        </div>
+        <strong>{formatValue(total)}</strong>
+      </header>
+      {visiblePoints.length ? (
+        <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart admin-dashboard-weekly-chart">
+          <AreaChart data={visiblePoints} accessibilityLayer>
+            <defs>
+              <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="5%" stopColor="var(--color-value)" stopOpacity={0.48} />
+                <stop offset="95%" stopColor="var(--color-value)" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
+            <YAxis hide domain={[0, "dataMax"]} />
+            <ChartTooltip content={<ChartTooltipContent formatter={(value) => [formatValue(Number(value) || 0), title]} />} />
+            <Area type="monotone" dataKey="value" stroke="var(--color-value)" strokeWidth={3} fill={`url(#${gradientId})`} />
+          </AreaChart>
+        </ChartContainer>
+      ) : (
+        <div className="admin-dashboard-weekly-empty">Weekly activity will appear here.</div>
+      )}
+    </article>
+  );
+}
+
+function dashboardMetrics(section: SectionId, data: AnalyticsData | null): DashboardMetric[] {
+  const summary = data?.summary;
+  const topMovie = data?.topMovies?.[0];
+  const topSeries = data?.topSeries?.[0];
+  const topCategory = data?.bestCategories?.[0];
+  const topViewer = data?.leaderboard?.[0];
+  const auditCount = data?.auditLogs?.length ?? 0;
+  const activityCount = (data?.auditHeatmap ?? []).reduce((sum, item) => sum + item.value, 0);
+  const activeAuditDays = new Set((data?.auditHeatmap ?? []).filter((item) => item.value > 0).map((item) => item.dow)).size;
+  const totalActivity = summary?.totalClicks30Days ?? 0;
+  const activeRate = summary?.totalUsers ? Math.round(((summary.active30Days || 0) / summary.totalUsers) * 100) : 0;
+
+  const metric = (label: string, value: string | number, detail: string): DashboardMetric => ({
+    label,
+    value: typeof value === "number" ? formatNumber(value) : value,
+    detail,
+  });
+
+  switch (section) {
+    case "overview":
+      return [
+        metric("Clicks today", summary?.clicksToday ?? 0, "movie and series opens"),
+        metric("Active today", summary?.activeToday ?? 0, "users and guest sessions"),
+        metric("30 day clicks", totalActivity, `${formatNumber(summary?.clicksPerActiveUser)} per active user`),
+        metric("Total users", summary?.totalUsers ?? 0, `${formatNumber(summary?.registeredToday)} joined today`),
+      ];
+    case "traffic":
+      return [
+        metric("Clicks today", summary?.clicksToday ?? 0, "all tracked opens"),
+        metric("Online now", summary?.onlineNow ?? 0, "active sessions"),
+        metric("Active users", summary?.active30Days ?? 0, "last 30 days"),
+        metric("Clicks per active", summary?.clicksPerActiveUser ?? 0, "last 30 days"),
+      ];
+    case "content":
+      return [
+        metric("Movies reached", summary?.moviesTouched30Days ?? 0, `${formatNumber(summary?.movieClicks30Days)} clicks`),
+        metric("Series reached", summary?.seriesTouched30Days ?? 0, `${formatNumber(summary?.seriesClicks30Days)} clicks`),
+        metric("Movie opens", topMovie?.clicks ?? 0, topMovie?.title ?? "no ranked title yet"),
+        metric("Category opens", topCategory?.clicks ?? 0, topCategory?.category ?? "no category data yet"),
+      ];
+    case "users":
+      return [
+        metric("Total users", summary?.totalUsers ?? 0, `${formatNumber(summary?.registeredToday)} joined today`),
+        metric("Online now", summary?.onlineNow ?? 0, "active sessions"),
+        metric("Active today", summary?.activeToday ?? 0, "users and guest sessions"),
+        metric("30 day active", summary?.active30Days ?? 0, `${formatNumber(summary?.clicksPerActiveUser)} clicks per active`),
+      ];
+    case "leaderboards":
+      return [
+        metric("Movie leader", topMovie?.clicks ?? 0, topMovie?.title ?? "no ranked title yet"),
+        metric("Series leader", topSeries?.clicks ?? 0, topSeries?.title ?? "no ranked title yet"),
+        metric("Category leader", topCategory?.clicks ?? 0, topCategory?.category ?? "no category data yet"),
+        metric("Viewer leader", topViewer?.clicks ?? 0, topViewer?.label ?? "no viewer data yet"),
+      ];
+    case "audit":
+      return [
+        metric("Recent events", auditCount, "events in this period"),
+        metric("Active days", activeAuditDays, "with recorded activity"),
+        metric("Event activity", activityCount, "events in the weekly map"),
+        metric("Tracked clicks", totalActivity, "last 30 days"),
+      ];
+    case "reports":
+      return [
+        metric("All reports", data?.reportHistory?.length ?? 0, "generated reports"),
+        metric("Ready", data?.reportHistory?.length ?? 0, "available to download"),
+        metric("PDF", (data?.reportHistory ?? []).filter((item) => item.format === "pdf").length, "document exports"),
+        metric("CSV", (data?.reportHistory ?? []).filter((item) => item.format === "csv").length, "data exports"),
+      ];
+    case "campaign":
+      return [
+        metric("Reachable users", summary?.totalUsers ?? 0, "registered accounts"),
+        metric("Active audience", summary?.active30Days ?? 0, "active in 30 days"),
+        metric("Movie picks", data?.topMovies?.length ?? 0, "available for campaigns"),
+        metric("Series picks", data?.topSeries?.length ?? 0, "available for campaigns"),
+      ];
+    case "ai":
+      return [
+        metric("Audience records", summary?.totalUsers ?? 0, "users in analytics"),
+        metric("Tracked activity", totalActivity, "clicks in 30 days"),
+        metric("Content signals", (data?.topMovies?.length ?? 0) + (data?.topSeries?.length ?? 0), "ranked titles available"),
+        metric("Category signals", data?.bestCategories?.length ?? 0, "categories available"),
+      ];
+    case "settings":
+      return [
+        metric("Audience active", `${activeRate}%`, "users active in 30 days"),
+        metric("Movie share", `${summary?.totalClicks30Days ? Math.round(((summary.movieClicks30Days || 0) / summary.totalClicks30Days) * 100) : 0}%`, "of tracked clicks"),
+        metric("Series share", `${summary?.totalClicks30Days ? Math.round(((summary.seriesClicks30Days || 0) / summary.totalClicks30Days) * 100) : 0}%`, "of tracked clicks"),
+        metric("Tracked clicks", totalActivity, "last 30 days"),
+      ];
+    case "feedback":
+    case "account-deletions":
+      return [];
+    case "profile":
+      return [
+        metric("Online now", summary?.onlineNow ?? 0, "active platform sessions"),
+        metric("Active today", summary?.activeToday ?? 0, "users and guest sessions"),
+        metric("30 day clicks", totalActivity, "tracked platform opens"),
+        metric("Active audience", summary?.active30Days ?? 0, "users in 30 days"),
+      ];
+  }
+}
+
 function PreviewFooter({ remaining, href }: { remaining: number; href: string }) {
   if (remaining <= 0) return null;
 
   return (
     <div className="admin-console-preview-footer">
-      <span>+ {formatNumber(remaining)} more</span>
       <Link href={href}>View all</Link>
     </div>
   );
@@ -610,6 +876,74 @@ function RankingList({ items, maxItems = 5 }: { items: { label: string; meta: st
   );
 }
 
+function RankedTitleCards({ items, mediaType, onSelect }: { items: TitleRank[]; mediaType: "movie" | "tv"; onSelect?: (item: TitleRank, mediaType: "movie" | "tv") => void }) {
+  const [artwork, setArtwork] = React.useState<Record<string, string>>({});
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const needsArtwork = items.slice(0, 10).filter((item) => item.tmdb_id && !item.backdrop_path && !item.poster_path);
+    if (!needsArtwork.length) {
+      setArtwork({});
+      return;
+    }
+
+    void Promise.all(needsArtwork.map(async (item) => {
+      try {
+        const path = await fetchCampaignCover({ ...item, type: mediaType });
+        return [String(item.tmdb_id), path] as const;
+      } catch {
+        return [String(item.tmdb_id), ""] as const;
+      }
+    })).then((entries) => {
+      if (!cancelled) setArtwork(Object.fromEntries(entries.filter(([, path]) => path)));
+    });
+
+    return () => { cancelled = true; };
+  }, [items, mediaType]);
+
+  return (
+    <div className="movie-strip ranked-movie-strip admin-dashboard-ranked-strip">
+      {items.slice(0, 10).map((item, index) => {
+        const movie: TrendingMovie = {
+          name: mediaType === "tv" ? item.title : undefined,
+          original_name: false,
+          first_air_date: undefined,
+          backdrop_path: item.backdrop_path || artwork[String(item.tmdb_id)] || "",
+          id: Number(item.tmdb_id) || 0,
+          title: item.title,
+          original_title: item.title,
+          overview: "",
+          poster_path: item.poster_path || artwork[String(item.tmdb_id)] || "",
+          media_type: mediaType,
+          adult: false,
+          original_language: "",
+          genre_ids: [],
+          popularity: 0,
+          release_date: "",
+          video: false,
+          vote_average: 0,
+          vote_count: 0,
+        };
+
+        return (
+          <MovieCard
+            key={`${mediaType}-${item.tmdb_id || item.title}`}
+            movie={movie}
+            index={index}
+            source="Admin dashboard"
+            ranked
+            subtitle={`${formatNumber(item.clicks)} views`}
+            hrefOverride={item.tmdb_id ? `/admin?section=content&mediaType=${mediaType}&tmdbId=${encodeURIComponent(item.tmdb_id)}&title=${encodeURIComponent(item.title)}` : `/admin?section=content`}
+            trackClick={false}
+            onNavigate={() => onSelect?.(item, mediaType)}
+          />
+        );
+      })}
+      {!items.length && <div className="admin-console-empty-list">No activity tracked yet.</div>}
+    </div>
+  );
+}
+
 type TableColumn<T> = {
   key: string;
   header: string;
@@ -622,14 +956,16 @@ type TableAction = {
   onClick: () => void;
 };
 
-function AdminDropdown<T extends string>({
+export function AdminDropdown<T extends string>({
   label,
+  showLabel = true,
   value,
   options,
   onChange,
   disabled = false,
 }: {
   label?: string;
+  showLabel?: boolean;
   value: T;
   options: { id: T; label: string }[];
   onChange: (value: T) => void;
@@ -639,10 +975,10 @@ function AdminDropdown<T extends string>({
 
   return (
     <label className="admin-console-dropdown-field">
-      {label && <span>{label}</span>}
+      {label && showLabel && <span>{label}</span>}
       <DropdownMenu>
         <DropdownMenuTrigger asChild disabled={disabled}>
-          <button type="button" className="admin-console-dropdown-trigger" disabled={disabled}>
+          <button type="button" className="admin-console-dropdown-trigger" disabled={disabled} aria-label={label ? `${label} filter` : undefined}>
             <span>{selectedLabel}</span>
             <ChevronDown />
           </button>
@@ -735,10 +1071,13 @@ function CampaignUserSelect({
   );
 }
 
-function AdminAccountMenu({ admin, onViewProfile }: { admin: AdminUser; onViewProfile: () => void }) {
+export function AdminAccountMenu({ admin, onViewProfile }: { admin: AdminUser; onViewProfile: () => void }) {
+  const [avatarUrl, setAvatarUrl] = React.useState<string | null>(null);
   const displayName = admin.username || admin.name || admin.email || "JokaFlix Admin";
   const initials = displayName.trim().slice(0, 1).toUpperCase() || "J";
   const email = admin.email || "No email";
+
+  React.useEffect(() => { void fetch("/api/me", { credentials: "include", cache: "no-store" }).then((response) => response.json()).then((payload) => setAvatarUrl(payload.profile?.avatar_url || payload.user?.image || null)).catch(() => undefined); }, []);
 
   const handleLogout = async () => {
     const result = await authClient.signOut();
@@ -754,7 +1093,7 @@ function AdminAccountMenu({ admin, onViewProfile }: { admin: AdminUser; onViewPr
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" className="admin-console-avatar-trigger" aria-label="Admin account menu">
-          <span>{initials}</span>
+          {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{initials}</span>}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={10} className="admin-console-account-menu">
@@ -854,11 +1193,13 @@ function AdminActionModal() {
   );
 }
 
-function PaginatedTable<T>({
+export function PaginatedTable<T>({
   rows,
   columns,
   getRowKey,
   emptyLabel,
+  emptyDescription,
+  emptyIcon: EmptyIcon,
   renderActions,
   pageSize = 10,
 }: {
@@ -866,20 +1207,32 @@ function PaginatedTable<T>({
   columns: TableColumn<T>[];
   getRowKey: (item: T) => string;
   emptyLabel: string;
+  emptyDescription?: string;
+  emptyIcon?: LucideIcon;
   renderActions?: (item: T) => TableAction[];
   pageSize?: number;
 }) {
   const [page, setPage] = React.useState(1);
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const [search, setSearch] = React.useState("");
+  const filteredRows = React.useMemo(() => {
+    const normalized = search.trim().toLowerCase();
+    if (!normalized) return rows;
+    return rows.filter((row) => JSON.stringify(row).toLowerCase().includes(normalized));
+  }, [rows, search]);
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, pageCount);
-  const pageRows = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   React.useEffect(() => {
     setPage(1);
-  }, [rows, pageSize]);
+  }, [rows, pageSize, search]);
 
   return (
     <div>
+      <div className="admin-console-table-toolbar">
+        <label className="admin-console-table-search"><Search /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search table" aria-label="Search table" /></label>
+        <span>{filteredRows.length.toLocaleString()} records</span>
+      </div>
       <div className="admin-console-table-wrap">
         <table className="admin-console-table">
           <thead>
@@ -903,9 +1256,17 @@ function PaginatedTable<T>({
                 )}
               </tr>
             ))}
-            {!rows.length && (
+            {!filteredRows.length && (
               <tr>
-                <td className="admin-console-table-empty" colSpan={columns.length + (renderActions ? 1 : 0)}>{emptyLabel}</td>
+                <td className="admin-console-table-empty" colSpan={columns.length + (renderActions ? 1 : 0)}>
+                  {search.trim() || EmptyIcon ? (
+                    <div className="admin-console-empty-state is-table-empty">
+                      <span className="admin-console-empty-state-icon">{search.trim() ? <Search aria-hidden="true" /> : EmptyIcon ? <EmptyIcon aria-hidden="true" /> : null}</span>
+                      <strong>{search.trim() ? "No matching records" : emptyLabel}</strong>
+                      {(search.trim() || emptyDescription) && <small>{search.trim() ? "Try a different search term or clear your search." : emptyDescription}</small>}
+                    </div>
+                  ) : emptyLabel}
+                </td>
               </tr>
             )}
           </tbody>
@@ -913,7 +1274,7 @@ function PaginatedTable<T>({
       </div>
       <div className="admin-console-pagination">
         <span>
-          Showing {rows.length ? (safePage - 1) * pageSize + 1 : 0}-{Math.min(safePage * pageSize, rows.length)} of {rows.length}
+          Showing {filteredRows.length ? (safePage - 1) * pageSize + 1 : 0}-{Math.min(safePage * pageSize, filteredRows.length)} of {filteredRows.length}
         </span>
         <div>
           <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={safePage <= 1}>
@@ -931,19 +1292,21 @@ function PaginatedTable<T>({
 
 function CategoryBars({ items, maxItems = 5 }: { items: CategoryRank[]; maxItems?: number }) {
   const visibleItems = items.slice(0, maxItems);
-  const max = Math.max(...visibleItems.map((item) => item.clicks), 1);
 
   return (
-    <div className="admin-console-bars">
-      {visibleItems.map((item) => (
-        <div key={item.category}>
-          <span>{item.category}</span>
-          <i style={{ width: `${Math.max(8, (item.clicks / max) * 100)}%` }} />
-          <b>{formatNumber(item.clicks)}</b>
-        </div>
-      ))}
-      {!visibleItems.length && <p className="admin-console-empty-list">No category activity tracked yet.</p>}
-    </div>
+    visibleItems.length ? (
+      <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart admin-console-category-chart">
+        <BarChart data={visibleItems} layout="vertical" barCategoryGap="5%" barGap={1} margin={{ left: 0, right: 18, top: 0, bottom: 0 }}>
+          <CartesianGrid stroke="rgba(255,255,255,0.08)" horizontal={false} />
+          <XAxis type="number" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} />
+          <YAxis type="category" dataKey="category" stroke="rgba(255,255,255,0.72)" tickLine={false} axisLine={false} width={140} />
+          <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+          <Bar dataKey="clicks" fill="var(--color-clicks)" radius={[0, 8, 8, 0]} />
+        </BarChart>
+      </ChartContainer>
+    ) : (
+      <div className="admin-console-empty-list">No category activity tracked yet.</div>
+    )
   );
 }
 
@@ -952,14 +1315,13 @@ export function AdminSidenav({
   collapsed,
   mobileOpen,
   setActiveSection,
-  setCollapsed,
   setMobileOpen,
 }: {
   activeSection: SectionId;
   collapsed: boolean;
   mobileOpen: boolean;
   setActiveSection: (section: SectionId) => void;
-  setCollapsed: (value: boolean) => void;
+  setCollapsed?: (value: boolean) => void;
   setMobileOpen: (value: boolean) => void;
 }) {
   const handleSelect = (section: SectionId) => {
@@ -1005,115 +1367,25 @@ export function AdminSidenav({
           ))}
         </nav>
       </aside>
-      <button type="button" className="admin-console-collapse" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand admin navigation" : "Collapse admin navigation"}>
-        {collapsed ? <ChevronRight /> : <ChevronLeft />}
-      </button>
     </>
   );
 }
 
-function OverviewPage({ data, loading }: { data: AnalyticsData | null; loading: boolean }) {
-  const summary = data?.summary;
-  const hasWeeklyTrend = hasValues(data?.weeklyTrend, ["clicks", "users"]);
-  const hasMediaSplit = hasValues(data?.mediaSplit, ["value"]);
-  const hasEngagementSplit = hasValues(data?.engagementSplit, ["value"]);
-  const hasNewUsers = hasValues(data?.newUsersTrend, ["users"]);
-  const mixData = hasMediaSplit ? data?.mediaSplit ?? [] : data?.engagementSplit ?? [];
+function OverviewPage({ data, onSelectTitle }: { data: AnalyticsData | null; onSelectTitle: (item: TitleRank, mediaType: "movie" | "tv") => void }) {
+  const clickPoints = (data?.weeklyTrend ?? []).slice(-7).map((point) => ({ label: point.day, value: point.clicks }));
+  const audiencePoints = (data?.activeUsers ?? []).slice(-7).map((point) => ({ label: point.day, value: point.users }));
 
   return (
-    <>
-      <section className="admin-console-stat-grid">
-        <StatCard label="Clicks today" value={loading ? "..." : formatNumber(summary?.clicksToday)} detail="movie and series opens" icon={Activity} />
-        <StatCard label="Active today" value={loading ? "..." : formatNumber(summary?.activeToday)} detail="users and guest sessions" icon={Users} />
-        <StatCard label="30 day clicks" value={loading ? "..." : formatNumber(summary?.totalClicks30Days)} detail={`${formatNumber(summary?.clicksPerActiveUser)} per active user`} icon={BarChart3} />
-        <StatCard label="Total users" value={loading ? "..." : formatNumber(summary?.totalUsers)} detail={`${formatNumber(summary?.registeredToday)} joined today`} icon={Users} />
-      </section>
-
-      <section className="admin-console-grid is-overview">
-        <Panel title="Audience and Click Momentum" kicker="14 days" icon={LineChartIcon} className="is-wide">
-          <ChartBox tall>
-            {hasWeeklyTrend ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={data?.weeklyTrend ?? []}>
-                  <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-                  <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} />
-                  <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={38} />
-                  <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                  <Legend />
-                  <Area type="monotone" dataKey="clicks" fill="#e50914" fillOpacity={0.16} stroke="#e50914" strokeWidth={3} />
-                  <Bar dataKey="users" fill="#38bdf8" radius={[8, 8, 0, 0]} />
-                  <Line type="monotone" dataKey="series" stroke="#facc15" strokeWidth={3} dot={false} />
-                </ComposedChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptyChart label="Traffic momentum appears after users open movies or series." />
-            )}
-          </ChartBox>
-        </Panel>
-
-        <Panel title="Media Mix" kicker="Catalog" icon={PieChartIcon}>
-          <ChartBox>
-            {hasMediaSplit || hasEngagementSplit ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={mixData} dataKey="value" nameKey="name" innerRadius={58} outerRadius={104} paddingAngle={5}>
-                    {mixData.map((entry, index) => (
-                      <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={formatMediaTooltip} contentStyle={tooltipStyle} />
-                  <Legend formatter={(value) => formatMediaType(String(value))} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptyChart label="Media split appears after users or catalog clicks are tracked." />
-            )}
-          </ChartBox>
-        </Panel>
-
-        <Panel title="Engagement Split" kicker="Audience" icon={Gauge}>
-          <ChartBox>
-            {hasEngagementSplit ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data?.engagementSplit ?? []}>
-                  <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-                  <XAxis dataKey="name" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} interval={0} tickFormatter={formatChartLabel} />
-                  <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={38} />
-                  <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                  <Bar dataKey="value" fill="#38bdf8" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptyChart label="Audience composition appears as users and activity are tracked." />
-            )}
-          </ChartBox>
-        </Panel>
-
-        <Panel title="New User Trend" kicker="30 days" icon={CalendarDays} className="is-wide">
-          <ChartBox>
-            {hasNewUsers ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data?.newUsersTrend ?? []}>
-                  <defs>
-                    <linearGradient id="adminNewUsersFill" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="5%" stopColor="#22c55e" stopOpacity={0.5} />
-                      <stop offset="95%" stopColor="#22c55e" stopOpacity={0.04} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-                  <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} minTickGap={18} />
-                  <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={38} />
-                  <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                  <Area type="monotone" dataKey="users" name="new users" stroke="#22c55e" strokeWidth={3} fill="url(#adminNewUsersFill)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptyChart label="New user growth appears as accounts are created." />
-            )}
-          </ChartBox>
-        </Panel>
-      </section>
-    </>
+    <section className="admin-console-grid admin-dashboard-overview-grid">
+      <DashboardWeeklyBars title="Content views this week" detail="Daily movie and series opens" points={clickPoints} />
+      <DashboardWeeklyBars title="Active viewers" detail="Unique viewers by day" points={audiencePoints} />
+      <Panel title="Most watched movies" kicker="Top titles" className="is-wide" action={<Link className="admin-console-view-all" href={fullListHref("movies", data?.period.duration)}>View all <ChevronRight aria-hidden="true" /></Link>}>
+        <RankedTitleCards items={data?.topMovies ?? []} mediaType="movie" onSelect={onSelectTitle} />
+      </Panel>
+      <Panel title="Most watched series" kicker="Top series" className="is-wide" action={<Link className="admin-console-view-all" href={fullListHref("series", data?.period.duration)}>View all <ChevronRight aria-hidden="true" /></Link>}>
+        <RankedTitleCards items={data?.topSeries ?? []} mediaType="tv" onSelect={onSelectTitle} />
+      </Panel>
+    </section>
   );
 }
 
@@ -1124,23 +1396,23 @@ function TrafficPage({ data }: { data: AnalyticsData | null }) {
   return (
     <section className="admin-console-grid">
       <Panel title="Today by Hour" kicker="Clicks" icon={BarChart3} className="is-wide">
-        <ChartBox tall>
+        <ChartBox tall={hasHourly}>
           {hasHourly ? (
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
               <AreaChart data={data?.clickTrend ?? []}>
                 <defs>
                   <linearGradient id="adminHourlyFill" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="5%" stopColor="#e50914" stopOpacity={0.72} />
-                    <stop offset="95%" stopColor="#e50914" stopOpacity={0.04} />
+                    <stop offset="5%" stopColor="var(--color-clicks)" stopOpacity={0.72} />
+                    <stop offset="95%" stopColor="var(--color-clicks)" stopOpacity={0.04} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                 <XAxis dataKey="label" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} minTickGap={20} />
                 <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={38} />
-                <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                <Area type="monotone" dataKey="clicks" stroke="#e50914" strokeWidth={3} fill="url(#adminHourlyFill)" />
+                <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                <Area type="monotone" dataKey="clicks" stroke="var(--color-clicks)" strokeWidth={3} fill="url(#adminHourlyFill)" />
               </AreaChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           ) : (
             <EmptyChart label="Hourly click data appears after today’s first interaction." />
           )}
@@ -1150,15 +1422,15 @@ function TrafficPage({ data }: { data: AnalyticsData | null }) {
       <Panel title="Daily Active Users" kicker="Uptime" icon={Users} className="is-wide">
         <ChartBox>
           {hasActiveUsers ? (
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
               <LineChart data={data?.activeUsers ?? []}>
                 <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                 <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} />
                 <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={34} />
-                <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                <Line type="monotone" dataKey="users" stroke="#38bdf8" strokeWidth={3} dot={{ r: 4 }} />
+                <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                <Line type="monotone" dataKey="users" stroke="var(--color-users)" strokeWidth={3} dot={{ r: 4 }} />
               </LineChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           ) : (
             <EmptyChart label="Daily active users build from visit activity." />
           )}
@@ -1168,17 +1440,17 @@ function TrafficPage({ data }: { data: AnalyticsData | null }) {
       <Panel title="Movies vs Series" kicker="14 days" icon={Tv}>
         <ChartBox>
           {hasValues(data?.weeklyTrend, ["movies", "series"]) ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data?.weeklyTrend ?? []}>
+            <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
+              <AreaChart data={data?.weeklyTrend ?? []}>
                 <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                 <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} />
                 <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={34} />
-                <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                <Legend />
-                <Bar dataKey="movies" fill="#e50914" radius={[8, 8, 0, 0]} />
-                <Bar dataKey="series" fill="#facc15" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+                <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                <ChartLegend />
+                <Area type="monotone" dataKey="movies" fill="var(--color-clicks)" fillOpacity={0.18} stroke="var(--color-clicks)" strokeWidth={3} />
+                <Area type="monotone" dataKey="series" fill="var(--color-series)" fillOpacity={0.14} stroke="var(--color-series)" strokeWidth={3} />
+              </AreaChart>
+            </ChartContainer>
           ) : (
             <EmptyChart label="Movie and series trends appear after content opens." />
           )}
@@ -1188,17 +1460,15 @@ function TrafficPage({ data }: { data: AnalyticsData | null }) {
   );
 }
 
-function ContentPage({ data }: { data: AnalyticsData | null }) {
+function ContentPage({ data, onSelectTitle }: { data: AnalyticsData | null; onSelectTitle: (item: TitleRank, mediaType: "movie" | "tv") => void }) {
   return (
     <section className="admin-console-grid">
-      <Panel title="Top Movies" kicker="Most loved" icon={Film}>
-        <RankingList items={(data?.topMovies ?? []).map((item) => ({ label: item.title, meta: "Movie clicks", clicks: item.clicks }))} />
-        <PreviewFooter remaining={moreCount(data?.topMovies)} href={fullListHref("movies", data?.period.duration)} />
+      <Panel title="Most loved movies" kicker="Top titles" icon={Film} className="is-wide" action={<Link className="admin-console-view-all" href={fullListHref("movies", data?.period.duration)}>View all <ChevronRight aria-hidden="true" /></Link>}>
+        <RankedTitleCards items={data?.topMovies ?? []} mediaType="movie" onSelect={onSelectTitle} />
       </Panel>
 
-      <Panel title="Top Series" kicker="Most loved" icon={Tv}>
-        <RankingList items={(data?.topSeries ?? []).map((item) => ({ label: item.title, meta: "Series clicks", clicks: item.clicks }))} />
-        <PreviewFooter remaining={moreCount(data?.topSeries)} href={fullListHref("series", data?.period.duration)} />
+      <Panel title="Most loved series" kicker="Top series" icon={Tv} className="is-wide" action={<Link className="admin-console-view-all" href={fullListHref("series", data?.period.duration)}>View all <ChevronRight aria-hidden="true" /></Link>}>
+        <RankedTitleCards items={data?.topSeries ?? []} mediaType="tv" onSelect={onSelectTitle} />
       </Panel>
 
       <Panel title="Best Categories" kicker="Discovery" icon={Tags} className="is-wide">
@@ -1212,6 +1482,91 @@ function ContentPage({ data }: { data: AnalyticsData | null }) {
           <StatCard label="Series touched" value={formatNumber(data?.summary.seriesTouched30Days)} detail={`${formatNumber(data?.summary.seriesClicks30Days)} clicks`} icon={Tv} />
         </div>
       </Panel>
+    </section>
+  );
+}
+
+type TitleAnalyticsPayload = {
+  title: { name: string; description: string; posterPath: string | null; backdropPath: string | null; runtime: number | null; seasons: number | null };
+  mediaType: "movie" | "tv";
+  stats: { clicks: number; uniqueViewers: number; registeredViewers: number; guestViewers: number; totalProgressSeconds: number; savedPlaybackRows: number };
+  viewers: { id: string; label: string; clicks: number; progress_seconds: number; last_seen: string | null }[];
+};
+
+function formatPlaybackTime(seconds: number) {
+  const hours = Math.floor(Math.max(0, seconds) / 3600);
+  const minutes = Math.floor((Math.max(0, seconds) % 3600) / 60);
+  if (hours >= 24) return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+  if (hours) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+}
+
+function TitleAnalyticsPage({ selectedTitle, onBack }: { selectedTitle: SelectedAdminTitle; onBack: () => void }) {
+  const [payload, setPayload] = React.useState<TitleAnalyticsPayload | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState("");
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    void fetch(`/api/admin/title-analytics?mediaType=${selectedTitle.mediaType}&tmdbId=${encodeURIComponent(selectedTitle.tmdbId)}&title=${encodeURIComponent(selectedTitle.title)}`, { credentials: "include", cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result?.error || "Unable to load title analytics");
+        setPayload(result as TitleAnalyticsPayload);
+      })
+      .catch((fetchError) => { if (!controller.signal.aborted) setError(fetchError instanceof Error ? fetchError.message : "Unable to load title analytics"); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [selectedTitle.mediaType, selectedTitle.tmdbId, selectedTitle.title]);
+
+  const title = payload?.title;
+  const stats = payload?.stats;
+  const backdrop = title?.backdropPath ? `https://image.tmdb.org/t/p/w1280${title.backdropPath}` : title?.posterPath ? `https://image.tmdb.org/t/p/w780${title.posterPath}` : "";
+  const viewers = payload?.viewers ?? [];
+
+  return (
+    <section className="admin-title-analytics">
+      <div className="admin-title-analytics-back-row">
+        <Button variant="outline" onClick={onBack}><ChevronLeft /> Content</Button>
+      </div>
+      <article className="admin-title-analytics-hero" style={backdrop ? { backgroundImage: `linear-gradient(90deg, rgba(8,8,9,.96), rgba(8,8,9,.68) 58%, rgba(8,8,9,.26)), url("${backdrop}")` } : undefined}>
+        <div>
+          <p className="section-kicker">{selectedTitle.mediaType === "tv" ? "Series analytics" : "Movie analytics"}</p>
+          <h2>{title?.name || selectedTitle.title}</h2>
+          <p>{title?.description || "Loading title description…"}</p>
+          <span>{selectedTitle.mediaType === "tv" ? `${title?.seasons ?? "—"} seasons` : title?.runtime ? `${title.runtime} min` : "Movie"}</span>
+        </div>
+      </article>
+
+      {error && <div className="admin-console-error">{error}</div>}
+      {loading ? (
+        <div className="admin-console-stat-grid" aria-label="Loading title analytics">
+          {Array.from({ length: 4 }, (_, index) => <div className="admin-console-stat admin-title-stat-skeleton" key={index}><Skeleton className="h-4 w-24" /><Skeleton className="mt-4 h-8 w-28" /><Skeleton className="mt-3 h-3 w-32" /></div>)}
+        </div>
+      ) : (
+        <div className="admin-console-stat-grid">
+          <StatCard label="Total screen time" value={formatPlaybackTime(stats?.totalProgressSeconds || 0)} detail="sum of latest saved playback positions" icon={Clock3} />
+          <StatCard label="Unique viewers" value={formatNumber(stats?.uniqueViewers)} detail="registered and guest viewers" icon={Users} />
+          <StatCard label="Title opens" value={formatNumber(stats?.clicks)} detail="tracked title clicks" icon={Eye} />
+          <StatCard label="Playback records" value={formatNumber(stats?.savedPlaybackRows)} detail={`${formatNumber(stats?.registeredViewers)} registered · ${formatNumber(stats?.guestViewers)} guest viewers`} icon={Activity} />
+        </div>
+      )}
+
+      <section className="admin-console-grid">
+        <Panel title="Viewer activity" kicker="Audience" icon={Users} className="is-wide">
+          {loading ? <div className="admin-title-viewer-skeleton"><Skeleton /><Skeleton /><Skeleton /></div> : viewers.length ? (
+            <div className="admin-title-viewer-table-wrap">
+              <table className="admin-console-table">
+                <thead><tr><th>Viewer</th><th>Title opens</th><th>Saved progress</th><th>Last seen</th></tr></thead>
+              <tbody>{viewers.map((viewer) => <tr key={viewer.id}><td><strong>{viewer.label}</strong></td><td>{formatNumber(viewer.clicks)}</td><td>{formatPlaybackTime(viewer.progress_seconds)}</td><td>{viewer.last_seen || "—"}</td></tr>)}</tbody>
+              </table>
+            </div>
+          ) : <div className="admin-console-empty-list">No viewer activity has been recorded for this title yet.</div>}
+          <p className="admin-title-analytics-note">Screen time is estimated from each viewer’s latest saved playback position; it is not a cumulative watch-time measure.</p>
+        </Panel>
+      </section>
     </section>
   );
 }
@@ -1258,17 +1613,17 @@ function AdminProfilePage({ admin, data }: { admin: AdminUser; data: AnalyticsDa
           <AdminProfileChartCard title="Clicks And Users" kicker={data?.period.label || "Selected period"} icon={LineChartIcon} wide>
             <ChartBox tall>
               {hasWeeklyTrend ? (
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
                   <ComposedChart data={data?.weeklyTrend ?? []}>
                     <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                     <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} />
                     <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={42} />
-                    <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                    <Legend />
-                    <Area type="monotone" dataKey="clicks" fill="#e50914" fillOpacity={0.18} stroke="#e50914" strokeWidth={3} />
-                    <Bar dataKey="users" fill="#38bdf8" radius={[8, 8, 0, 0]} />
+                    <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                    <ChartLegend />
+                    <Area type="monotone" dataKey="clicks" fill="var(--color-clicks)" fillOpacity={0.18} stroke="var(--color-clicks)" strokeWidth={3} />
+                    <Bar dataKey="users" fill="var(--color-users)" radius={[8, 8, 0, 0]} />
                   </ComposedChart>
-                </ResponsiveContainer>
+                </ChartContainer>
               ) : (
                 <EmptyChart label="Clicks and user activity will appear after people interact with titles." />
               )}
@@ -1278,17 +1633,17 @@ function AdminProfilePage({ admin, data }: { admin: AdminUser; data: AnalyticsDa
           <AdminProfileChartCard title="Media Split" kicker="Movie versus series demand" icon={PieChartIcon}>
             <ChartBox>
               {hasMediaSplit ? (
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
                   <PieChart>
                     <Pie data={data?.mediaSplit ?? []} dataKey="value" nameKey="name" innerRadius={58} outerRadius={92} paddingAngle={5}>
                       {(data?.mediaSplit ?? []).map((entry, index) => (
                         <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                    <Legend />
+                    <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                    <ChartLegend />
                   </PieChart>
-                </ResponsiveContainer>
+                </ChartContainer>
               ) : (
                 <EmptyChart label="Media split appears when movies or series are opened." />
               )}
@@ -1314,15 +1669,15 @@ function AdminProfilePage({ admin, data }: { admin: AdminUser; data: AnalyticsDa
           <AdminProfileChartCard title="Active Users" kicker="Daily unique visitors" icon={Users} wide>
             <ChartBox>
               {hasActiveUsers ? (
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
                   <LineChart data={data?.activeUsers ?? []}>
                     <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                     <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} />
                     <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={42} />
-                    <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
+                    <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
                     <Line type="monotone" dataKey="users" stroke="#22c55e" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                   </LineChart>
-                </ResponsiveContainer>
+                </ChartContainer>
               ) : (
                 <EmptyChart label="Active user charts will appear after traffic is recorded." />
               )}
@@ -1369,12 +1724,12 @@ function UserDetailView({ detail, loading, onBack }: { detail: UserDetail | null
         <AdminPageSkeleton section="profile" />
       ) : detail ? (
         <>
-          <section className="admin-console-stat-grid">
-            <StatCard label="30d clicks" value={formatNumber(detail.stats.clicks_30d)} detail="all tracked opens" icon={Activity} />
-            <StatCard label="Active hours" value={formatNumber(detail.stats.active_hours_30d)} detail="distinct hours online" icon={Clock3} />
-            <StatCard label="Category range" value={formatNumber(detail.stats.distinct_categories_30d)} detail="genres explored" icon={Tags} />
-            <StatCard label="Presence" value={detail.stats.online ? "Online" : "Offline"} detail={detail.stats.last_seen || "No activity"} icon={Users} />
-          </section>
+          <DashboardStatStrip metrics={[
+            { label: "30 day clicks", value: formatNumber(detail.stats.clicks_30d), detail: "all tracked opens" },
+            { label: "Active hours", value: formatNumber(detail.stats.active_hours_30d), detail: "distinct hours online" },
+            { label: "Category range", value: formatNumber(detail.stats.distinct_categories_30d), detail: "genres explored" },
+            { label: "Presence", value: detail.stats.online ? "Online" : "Offline", detail: detail.stats.last_seen || "No activity" },
+          ]} />
           <section className="admin-console-grid">
             <Panel title={detail.profile.label} kicker="User details" icon={Users} className="is-wide">
               <div className="admin-console-user-profile">
@@ -1392,17 +1747,17 @@ function UserDetailView({ detail, loading, onBack }: { detail: UserDetail | null
             <Panel title="Activity Pattern" kicker="14 days" icon={LineChartIcon} className="is-wide">
               <ChartBox>
                 {hasActivity ? (
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
                     <ComposedChart data={detail.activityTrend}>
                       <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                       <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} />
                       <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={38} />
-                      <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                      <Legend />
-                      <Area type="monotone" dataKey="clicks" fill="#e50914" fillOpacity={0.16} stroke="#e50914" strokeWidth={3} />
-                      <Bar dataKey="active_hours" name="active hours" fill="#38bdf8" radius={[8, 8, 0, 0]} />
+                      <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                      <ChartLegend />
+                      <Area type="monotone" dataKey="clicks" fill="var(--color-clicks)" fillOpacity={0.16} stroke="var(--color-clicks)" strokeWidth={3} />
+                      <Bar dataKey="active_hours" name="active hours" fill="var(--color-users)" radius={[8, 8, 0, 0]} />
                     </ComposedChart>
-                  </ResponsiveContainer>
+                  </ChartContainer>
                 ) : (
                   <EmptyChart label="This user has no tracked activity trend yet." />
                 )}
@@ -1411,17 +1766,17 @@ function UserDetailView({ detail, loading, onBack }: { detail: UserDetail | null
             <Panel title="Personal Media Mix" kicker="Taste" icon={PieChartIcon}>
               <ChartBox>
                 {hasMediaMix ? (
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
                     <PieChart>
                       <Pie data={detail.mediaMix} dataKey="value" nameKey="name" innerRadius={58} outerRadius={104} paddingAngle={5}>
                         {detail.mediaMix.map((entry, index) => (
                           <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={formatMediaTooltip} contentStyle={tooltipStyle} />
-                      <Legend formatter={(value) => formatMediaType(String(value))} />
+                      <ChartTooltip content={<ChartTooltipContent formatter={formatMediaTooltip} />} contentStyle={tooltipStyle} />
+                      <ChartLegend formatter={(value) => formatMediaType(String(value))} />
                     </PieChart>
-                  </ResponsiveContainer>
+                  </ChartContainer>
                 ) : (
                   <EmptyChart label="Personal media mix appears after user activity." />
                 )}
@@ -1462,7 +1817,6 @@ function UsersPage({ data }: { data: AnalyticsData | null }) {
   const [tab, setTab] = React.useState<"overview" | "table">(() => readQueryOption("usersTab", "overview", ["overview", "table"]));
   const [detail, setDetail] = React.useState<UserDetail | null>(null);
   const [detailLoading, setDetailLoading] = React.useState(false);
-  const onlineUsers = data?.summary.onlineNow ?? (data?.userDirectory ?? []).filter((user) => user.online).length;
   const setUsersTab = (nextTab: "overview" | "table") => {
     setTab(nextTab);
     updateDashboardQuery({ usersTab: nextTab === "overview" ? null : nextTab });
@@ -1503,29 +1857,20 @@ function UsersPage({ data }: { data: AnalyticsData | null }) {
 
       {tab === "overview" ? (
         <>
-          <section className="admin-console-stat-grid">
-            <StatCard label="Total users" value={formatNumber(data?.summary.totalUsers)} detail={`${formatNumber(data?.summary.registeredToday)} joined today`} icon={Users} />
-            <StatCard label="Online now" value={formatNumber(onlineUsers)} detail="active sessions" icon={CheckCircle2} />
-            <StatCard label="Active today" value={formatNumber(data?.summary.activeToday)} detail="users and guest sessions" icon={Activity} />
-            <StatCard label="30d active" value={formatNumber(data?.summary.active30Days)} detail={`${formatNumber(data?.summary.clicksPerActiveUser)} clicks per active`} icon={BarChart3} />
-          </section>
+          <DashboardStatStrip metrics={dashboardMetrics("users", data)} />
           <section className="admin-console-grid">
-            <Panel title="User Leaderboard" kicker="Engagement" icon={Crown}>
-              <RankingList items={(data?.leaderboard ?? []).map((item) => ({ label: item.label, meta: "tracked clicks", clicks: item.clicks }))} />
-              <PreviewFooter remaining={moreCount(data?.leaderboard)} href={fullListHref("users", data?.period.duration)} />
-            </Panel>
-            <Panel title="Active Users" kicker="7 days" icon={Users}>
+            <Panel title="Active Users" kicker="7 days" icon={Users} className="is-wide">
               <ChartBox>
                 {hasValues(data?.activeUsers, ["users"]) ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data?.activeUsers ?? []}>
+                  <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
+                    <BarChart data={data?.activeUsers ?? []} barCategoryGap="5%" barGap={1}>
                       <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                       <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} />
                       <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={36} />
-                      <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                      <Bar dataKey="users" fill="#22c55e" radius={[8, 8, 0, 0]} />
+                      <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                      <Bar dataKey="users" fill="var(--color-users)" radius={[8, 8, 0, 0]} />
                     </BarChart>
-                  </ResponsiveContainer>
+                  </ChartContainer>
                 ) : (
                   <EmptyChart label="User uptime appears after daily activity is tracked." />
                 )}
@@ -1534,42 +1879,28 @@ function UsersPage({ data }: { data: AnalyticsData | null }) {
             <Panel title="New Users" kicker="30 days" icon={CalendarDays} className="is-wide">
               <ChartBox>
                 {hasValues(data?.newUsersTrend, ["users"]) ? (
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
                     <AreaChart data={data?.newUsersTrend ?? []}>
-                      <defs>
-                        <linearGradient id="adminUsersPageFill" x1="0" x2="0" y1="0" y2="1">
-                          <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.58} />
-                          <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.04} />
-                        </linearGradient>
-                      </defs>
+                      <defs><linearGradient id="adminUsersPageFill" x1="0" x2="0" y1="0" y2="1"><stop offset="5%" stopColor="var(--color-users)" stopOpacity={0.58} /><stop offset="95%" stopColor="var(--color-users)" stopOpacity={0.04} /></linearGradient></defs>
                       <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                       <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} minTickGap={18} />
                       <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={36} />
-                      <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                      <Area type="monotone" dataKey="users" name="new users" stroke="#38bdf8" strokeWidth={3} fill="url(#adminUsersPageFill)" />
+                      <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                      <Area type="monotone" dataKey="users" name="new users" stroke="var(--color-users)" strokeWidth={3} fill="url(#adminUsersPageFill)" />
                     </AreaChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <EmptyChart label="New user trend appears as users create accounts." />
-                )}
+                  </ChartContainer>
+                ) : <EmptyChart label="New user trend appears as users create accounts." />}
               </ChartBox>
             </Panel>
-            <Panel title="Recent Activity" kicker="Live feed" icon={Clock3} className="is-wide">
-              <div className="admin-console-feed">
-                {(data?.recentActivity ?? []).map((item, index) => (
-                  <div key={`${item.title}-${item.happened_at}-${index}`}>
-                    <span>{formatMediaType(item.media_type)}</span>
-                    <strong>{item.title}</strong>
-                    <p>{item.user_label} · {item.category} · {item.happened_at}</p>
-                  </div>
-                ))}
-                {!data?.recentActivity?.length && <p className="admin-console-empty-list">No recent activity tracked yet.</p>}
-              </div>
-              <PreviewFooter remaining={moreCount(data?.recentActivity)} href={fullListHref("recent-activity", data?.period.duration)} />
+            <Panel title="User Leaderboard" kicker="Engagement" icon={Crown} className="is-wide">
+              <RankingList items={(data?.leaderboard ?? []).map((item) => ({ label: item.label, meta: "tracked clicks", clicks: item.clicks }))} />
+              <PreviewFooter remaining={moreCount(data?.leaderboard)} href={fullListHref("users", data?.period.duration)} />
             </Panel>
           </section>
         </>
       ) : (
+        <>
+        <DashboardStatStrip metrics={dashboardMetrics("users", data)} />
         <section className="admin-console-grid">
           <Panel title="Users Table" kicker="Online presence" icon={Users} className="is-wide">
             <PaginatedTable
@@ -1593,12 +1924,13 @@ function UsersPage({ data }: { data: AnalyticsData | null }) {
             />
           </Panel>
         </section>
+        </>
       )}
     </>
   );
 }
 
-function LeaderboardsPage({ data }: { data: AnalyticsData | null }) {
+function LeaderboardsPage({ data, onSelectTitle }: { data: AnalyticsData | null; onSelectTitle: (item: TitleRank, mediaType: "movie" | "tv") => void }) {
   const [tab, setTab] = React.useState<LeaderboardTab>(() => readQueryOption("leaderboardTab", "movies", ["movies", "series", "genres", "users"]));
   const setLeaderboardTab = (nextTab: LeaderboardTab) => {
     setTab(nextTab);
@@ -1614,7 +1946,7 @@ function LeaderboardsPage({ data }: { data: AnalyticsData | null }) {
 
   return (
     <section className="admin-console-grid">
-      <Panel title="Leaderboards" kicker="Most loved" icon={ListOrdered} className="is-wide">
+      <Panel title="Leaderboards" kicker="Most loved" icon={ListOrdered} className="is-wide" action={<Link className="admin-console-view-all" href={fullListHref(tab, data?.period.duration)}>View all <ChevronRight aria-hidden="true" /></Link>}>
         <div className="admin-console-leaderboard-toolbar">
           <div className="admin-console-tabs movies-tabs" role="tablist" aria-label="Leaderboard categories">
             {leaderboardTabs.map(({ id, label, icon: Icon }) => (
@@ -1626,66 +1958,63 @@ function LeaderboardsPage({ data }: { data: AnalyticsData | null }) {
           </div>
         </div>
         <div className="admin-console-leaderboard-layout">
-          <RankingList items={topRankingItems} />
+          <div className="admin-console-leaderboard-ranking">
+            {tab === "movies" && <RankedTitleCards items={data?.topMovies ?? []} mediaType="movie" onSelect={onSelectTitle} />}
+            {tab === "series" && <RankedTitleCards items={data?.topSeries ?? []} mediaType="tv" onSelect={onSelectTitle} />}
+            {tab !== "movies" && tab !== "series" && <RankingList items={topRankingItems} />}
+          </div>
           <div
             className="admin-console-leaderboard-chart"
             style={{ minHeight: Math.max(330, topRankingItems.length * 76 - 12) }}
           >
             {topRankingItems.some((item) => item.clicks > 0) ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topRankingItems} layout="vertical" margin={{ left: 0, right: 18, top: 0, bottom: 0 }}>
+              <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
+                <BarChart data={topRankingItems} layout="vertical" barCategoryGap="5%" barGap={1} margin={{ left: 0, right: 18, top: 0, bottom: 0 }}>
                   <CartesianGrid stroke="rgba(255,255,255,0.08)" horizontal={false} />
                   <XAxis type="number" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} />
                   <YAxis type="category" dataKey="label" tick={false} tickLine={false} axisLine={false} width={0} />
-                  <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                  <Bar dataKey="clicks" fill="#e50914" radius={[0, 8, 8, 0]} />
+                  <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                  <Bar dataKey="clicks" fill="var(--color-clicks)" radius={[0, 8, 8, 0]} />
                 </BarChart>
-              </ResponsiveContainer>
+              </ChartContainer>
             ) : (
               <EmptyChart label="Leaderboard charts appear after activity is tracked." />
             )}
           </div>
         </div>
-        <PreviewFooter remaining={moreCount(rankingItems)} href={fullListHref(tab, data?.period.duration)} />
       </Panel>
     </section>
   );
 }
 
 function AuditLogsPage({ data }: { data: AnalyticsData | null }) {
-  const heatmap = React.useMemo(() => {
-    const values = new Map((data?.auditHeatmap ?? []).map((point) => [`${point.dow}-${point.hour}`, point.value]));
-    const max = Math.max(...(data?.auditHeatmap ?? []).map((point) => point.value), 1);
-    return weekdays.map((day, dow) => ({
-      day,
-      hours: Array.from({ length: 24 }, (_, hour) => {
-        const value = values.get(`${dow}-${hour}`) ?? 0;
-        return { hour, value, intensity: value > 0 ? Math.max(0.14, value / max) : 0 };
-      }),
-    }));
-  }, [data?.auditHeatmap]);
+  const [yearActivity, setYearActivity] = React.useState<{ day: string; actions: number }[]>([]);
+  React.useEffect(() => { void fetch("/api/admin/audit-activity", { credentials: "include", cache: "no-store" }).then((response) => response.json()).then((payload) => setYearActivity(payload.activity || [])).catch(() => setYearActivity([])); }, []);
+  const calendar = React.useMemo(() => {
+    const counts = new Map(yearActivity.map((point) => [point.day, point.actions]));
+    const max = Math.max(...yearActivity.map((point) => point.actions), 1);
+    const end = new Date(); end.setHours(12, 0, 0, 0);
+    const start = new Date(end); start.setDate(end.getDate() - 364 - end.getDay());
+    const days = Array.from({ length: 371 }, (_, index) => {
+      const date = new Date(start); date.setDate(start.getDate() + index);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      return { key, date, value: counts.get(key) || 0 };
+    });
+    const months: { label: string; column: number }[] = [];
+    days.forEach((day, index) => { if (day.date.getDate() === 1) months.push({ label: day.date.toLocaleString(undefined, { month: "short" }), column: Math.floor(index / 7) + 1 }); });
+    return { days, months, max };
+  }, [yearActivity]);
 
   return (
     <section className="admin-console-grid">
-      <Panel title="Audit Heatmap" kicker="7 days" icon={ScrollText} className="is-wide">
-        <div className="admin-console-heatmap" aria-label="Audit activity heatmap">
-          <div className="admin-console-heatmap-hours" aria-hidden="true">
-            {Array.from({ length: 24 }, (_, hour) => (
-              <span key={hour}>{hour % 6 === 0 ? `${String(hour).padStart(2, "0")}:00` : ""}</span>
-            ))}
+      <Panel title="Platform activity" kicker="Last year" icon={ScrollText} className="is-wide">
+        <div className="admin-audit-year-wrap" aria-label="Audit activity over the last year">
+          <div className="admin-audit-months" aria-hidden="true">{calendar.months.map((month, index) => <span key={`${month.label}-${index}`} style={{ gridColumn: month.column }}>{month.label}</span>)}</div>
+          <div className="admin-audit-calendar" role="grid">
+            <div className="admin-audit-weekdays" aria-hidden="true"><span>Mon</span><span /><span>Wed</span><span /><span>Fri</span><span /><span /></div>
+            <div className="admin-audit-days">{calendar.days.map(({ key, date, value }) => <span role="gridcell" key={key} title={`${date.toLocaleDateString()}: ${value} actions`} aria-label={`${date.toLocaleDateString()}: ${value} actions`} style={{ background: value ? `color-mix(in srgb, var(--primary) ${Math.max(18, Math.round(value / calendar.max * 100))}%, var(--app-panel))` : undefined }} />)}</div>
           </div>
-          {heatmap.map((row) => (
-            <div className="admin-console-heatmap-row" key={row.day}>
-              <strong>{row.day}</strong>
-              {row.hours.map((cell) => (
-                <span
-                  key={`${row.day}-${cell.hour}`}
-                  title={`${row.day} ${String(cell.hour).padStart(2, "0")}:00 · ${cell.value} events`}
-                  style={{ opacity: cell.value ? 1 : 0.38, background: `rgba(229, 9, 20, ${cell.intensity})` }}
-                />
-              ))}
-            </div>
-          ))}
+          <div className="admin-audit-legend"><span>Less</span>{[0, 1, 2, 3, 4].map((level) => <i key={level} data-level={level} />)}<span>More</span><small>{yearActivity.reduce((sum, item) => sum + item.actions, 0).toLocaleString()} actions in the last year</small></div>
         </div>
       </Panel>
 
@@ -1951,23 +2280,16 @@ function ReportsPage({ data }: { data: AnalyticsData | null }) {
 
       {tab === "overview" ? (
         <>
-          <section className="admin-console-stat-grid">
-            <StatCard label="Reports generated" value={formatNumber(reportHistory.length)} detail="stored export history" icon={FileText} />
-            <StatCard label="PDF exports" value={formatNumber(pdfCount)} detail="branded documents" icon={Download} />
-            <StatCard label="CSV exports" value={formatNumber(csvCount)} detail="raw analysis files" icon={ListOrdered} />
-            <StatCard label="Templates" value={formatNumber(reportTemplates.length)} detail="saved reusable layouts" icon={FileText} />
-          </section>
           <section className="admin-console-grid">
-            <Panel title="AI Template Library" kicker="Reusable documents" icon={BrainCircuit} className="is-wide">
+            <Panel title="Generated reports" kicker="Report history" icon={FileText} className="is-wide" action={<Button className="admin-refresh-button" onClick={() => { setSelectedTemplateId(""); setModalOpen(true); }}><Plus /> New Report</Button>}>
+              <PaginatedTable rows={reportHistory} getRowKey={(report) => report.id} emptyLabel="No reports have been generated yet." columns={[{ key: "title", header: "Report", render: (report) => <><strong>{report.title}</strong><span>{report.report_type}</span></> }, { key: "format", header: "Format", render: (report) => report.format.toUpperCase() }, { key: "rows", header: "Records", render: (report) => formatNumber(report.row_count) }, { key: "status", header: "Status", render: () => "Ready" }, { key: "generatedBy", header: "Generated by", render: (report) => report.generated_by }, { key: "timestamp", header: "Date", render: (report) => report.generated_at }]} renderActions={(report) => [{ label: "Download PDF", icon: FileText, onClick: () => downloadReport(report.report_type as ReportType, "pdf", { duration: report.duration, sections: parseJsonArray(report.sections) }) }, { label: "Download CSV", icon: Download, onClick: () => downloadReport(report.report_type as ReportType, "csv", { duration: report.duration, sections: parseJsonArray(report.sections) }) }]} />
+            </Panel>
+            <Panel title="Saved templates" kicker="Reusable documents" icon={BrainCircuit} className="is-wide">
               <div className="admin-console-template-library-head">
                 <div>
-                  <strong>Reusable report documents</strong>
-                  <p>Use premium AI templates for investor-ready PDF exports and management reporting.</p>
+                  <strong>Reusable report templates</strong>
+                  <p>Start future exports from a saved report layout.</p>
                 </div>
-                <button type="button" className="admin-console-new-report" onClick={() => setModalOpen(true)}>
-                  <Plus />
-                  New Report
-                </button>
               </div>
               {reportTemplates.length ? (
                 <div className="admin-console-template-grid">
@@ -2314,7 +2636,13 @@ async function fetchCampaignCover(item: CampaignPosterItem) {
   return details?.backdrop_path || details?.poster_path || "";
 }
 
+export async function fetchAdminTitlePoster(title: Pick<TitleRank, "title" | "tmdb_id" | "media_type" | "poster_path" | "backdrop_path">, mediaType: "movie" | "tv") {
+  return fetchCampaignCover({ ...title, clicks: 0, media_type: mediaType, type: mediaType });
+}
+
 function CampaignPage({ data }: { data: AnalyticsData | null }) {
+  const [composing, setComposing] = React.useState(false);
+  const [campaignHistory, setCampaignHistory] = React.useState<{ id: string; subject: string; recipient_count: number; failed_count: number; sent_at: string; sent_by: string }[]>([]);
   const [templateId, setTemplateId] = React.useState<CampaignTemplateId>("weekly");
   const [posterCriteria, setPosterCriteria] = React.useState<CampaignPosterCriteria>("trending");
   const [posterLayout, setPosterLayout] = React.useState<CampaignPosterLayout>("strip");
@@ -2334,6 +2662,8 @@ function CampaignPage({ data }: { data: AnalyticsData | null }) {
   const [posterCoverMap, setPosterCoverMap] = React.useState<Record<string, string>>({});
   const aiModalPresent = useAnimatedPresence(aiOpen);
   const previewModalPresent = useAnimatedPresence(previewOpen);
+
+  React.useEffect(() => { void fetch("/api/admin/campaign/send", { credentials: "include", cache: "no-store" }).then((response) => response.json()).then((payload) => setCampaignHistory(payload.campaigns || [])).catch(() => undefined); }, []);
 
   const template = campaignTemplates.find((item) => item.id === templateId) || campaignTemplates[0];
   const posterSources = React.useMemo<CampaignPosterItem[]>(() => {
@@ -2463,13 +2793,28 @@ function CampaignPage({ data }: { data: AnalyticsData | null }) {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload?.error || "Campaign could not be sent");
       toast.success(`Campaign sent to ${formatNumber(payload?.sent)} member${Number(payload?.sent) === 1 ? "" : "s"}`);
+      void fetch("/api/admin/campaign/send", { credentials: "include", cache: "no-store" }).then((response) => response.json()).then((result) => setCampaignHistory(result.campaigns || []));
       setPreviewOpen(false);
+      setComposing(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Campaign could not be sent");
     } finally {
       setCampaignSending(false);
     }
   };
+
+  if (!composing) {
+    return <section className="admin-campaign-page">
+      <div className="admin-console-stat-grid">
+        <StatCard label="Campaigns sent" value={formatNumber(campaignHistory.length)} detail="saved campaign history" icon={Send} />
+        <StatCard label="Members reached" value={formatNumber(campaignHistory.reduce((sum, campaign) => sum + Number(campaign.recipient_count || 0), 0))} detail="successful deliveries" icon={Users} />
+        <StatCard label="Failed deliveries" value={formatNumber(campaignHistory.reduce((sum, campaign) => sum + Number(campaign.failed_count || 0), 0))} detail="email delivery failures" icon={Activity} />
+      </div>
+      <Panel title="Campaigns" kicker="Email activity" icon={Send} className="is-wide" action={<Button className="admin-refresh-button" onClick={() => setComposing(true)}><Plus /> New Campaign</Button>}>
+        <PaginatedTable rows={campaignHistory} getRowKey={(row) => row.id} emptyLabel="No campaigns sent yet. Create a campaign to reach your members." columns={[{ key: "subject", header: "Campaign", render: (row) => <strong>{row.subject}</strong> }, { key: "recipients", header: "Recipients", render: (row) => formatNumber(row.recipient_count) }, { key: "failed", header: "Failed", render: (row) => formatNumber(row.failed_count) }, { key: "sentBy", header: "Sent by", render: (row) => row.sent_by }, { key: "date", header: "Date sent", render: (row) => new Date(row.sent_at).toLocaleString() }]} />
+      </Panel>
+    </section>;
+  }
 
   return (
     <section className="admin-console-grid campaign-console">
@@ -2478,9 +2823,7 @@ function CampaignPage({ data }: { data: AnalyticsData | null }) {
         kicker="Email campaign"
         className="is-wide"
         action={(
-          <Button className="admin-refresh-button campaign-heading-action" type="button" onClick={() => setAiOpen(true)}>
-            <BrainCircuit /> Compose with AI
-          </Button>
+          <div className="campaign-heading-actions"><Button type="button" variant="outline" onClick={() => setComposing(false)}>Back to campaigns</Button><Button className="admin-refresh-button campaign-heading-action" type="button" onClick={() => setAiOpen(true)}><BrainCircuit /> Compose with AI</Button></div>
         )}
       >
         <div className="campaign-builder">
@@ -2663,6 +3006,26 @@ function AIManagerPage({ data }: { data: AnalyticsData | null }) {
     },
   ]);
   const [loading, setLoading] = React.useState(false);
+  const [listening, setListening] = React.useState(false);
+  const recognitionRef = React.useRef<{ start: () => void; stop: () => void; onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null } | null>(null);
+
+  const toggleSpeechInput = () => {
+    if (listening) { recognitionRef.current?.stop(); setListening(false); return; }
+    const SpeechRecognitionCtor = (window as Window & { SpeechRecognition?: new () => typeof recognitionRef.current; webkitSpeechRecognition?: new () => typeof recognitionRef.current }).SpeechRecognition
+      || (window as Window & { webkitSpeechRecognition?: new () => typeof recognitionRef.current }).webkitSpeechRecognition;
+    if (!SpeechRecognitionCtor) { toast.error("Speech input is not supported in this browser."); return; }
+    const recognition = new SpeechRecognitionCtor();
+    if (!recognition) return;
+    recognitionRef.current = recognition as NonNullable<typeof recognitionRef.current>;
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript;
+      if (transcript) setQuestion((current) => `${current}${current ? " " : ""}${transcript}`);
+    };
+    recognition.onend = () => setListening(false);
+    recognition.onerror = () => { setListening(false); toast.error("Could not capture speech. Please try again."); };
+    setListening(true);
+    recognition.start();
+  };
 
   const askAI = async () => {
     const trimmed = question.trim();
@@ -2719,6 +3082,7 @@ function AIManagerPage({ data }: { data: AnalyticsData | null }) {
     <section className="admin-console-ai-page" aria-label="AI Manager chat">
       <header className="admin-console-ai-page-header">
         <div>
+          <h2>AI Manager</h2>
           <p className="section-kicker">Ask JokaFlix</p>
         </div>
         <div className="admin-console-ai-context">
@@ -2758,6 +3122,7 @@ function AIManagerPage({ data }: { data: AnalyticsData | null }) {
               }}
               placeholder="Ask anything about JokaFlix analytics..."
             />
+            <button type="button" className={`admin-console-chat-mic ${listening ? "is-listening" : ""}`} onClick={toggleSpeechInput} aria-label={listening ? "Stop speech input" : "Start speech input"} title={listening ? "Stop speech input" : "Dictate a question"}><Activity /></button>
             <button type="button" onClick={() => void askAI()} disabled={loading || !question.trim()} aria-label="Send question to AI Manager">
               {loading ? <DashRing className="button-dash-ring" /> : <Send />}
             </button>
@@ -2766,6 +3131,43 @@ function AIManagerPage({ data }: { data: AnalyticsData | null }) {
       </div>
     </section>
   );
+}
+
+type FeedbackRow = { id: string; rating: number; review: string | null; created_at: string; user_label: string; email: string | null };
+type DeletionRequestRow = { id: string; reason: string | null; status: string; created_at: string; updated_at: string; user_label: string; email: string | null };
+
+function AdminFeedbackPage() {
+  const [rows, setRows] = React.useState<FeedbackRow[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  React.useEffect(() => { void fetch("/api/admin/feedback", { credentials: "include", cache: "no-store" }).then((response) => response.json()).then((payload) => setRows(payload.feedback || [])).catch(() => toast.error("Could not load feedback.")).finally(() => setLoading(false)); }, []);
+  return <section className="admin-console-grid"><div className="admin-console-stat-grid"><StatCard label="Reviews" value={formatNumber(rows.length)} detail="all submitted ratings" icon={Heart} /><StatCard label="Average rating" value={rows.length ? `${(rows.reduce((sum, row) => sum + row.rating, 0) / rows.length).toFixed(1)} / 5` : "—"} detail="member satisfaction" icon={Trophy} /><StatCard label="Written reviews" value={formatNumber(rows.filter((row) => row.review?.trim()).length)} detail="feedback with comments" icon={FileText} /></div><Panel title="Member feedback" kicker="Ratings and reviews" icon={Heart} className="is-wide">{loading ? <AdminPageSkeleton section="feedback" /> : <PaginatedTable rows={rows} getRowKey={(row) => row.id} emptyLabel="No feedback has been submitted yet." columns={[{ key: "member", header: "Member", render: (row) => <><strong>{row.user_label}</strong><span>{row.email || ""}</span></> }, { key: "rating", header: "Rating", render: (row) => <span className="admin-feedback-stars">{"★".repeat(Math.max(0, Math.min(5, row.rating)))}{"☆".repeat(5 - Math.max(0, Math.min(5, row.rating)))}</span> }, { key: "review", header: "Review", render: (row) => row.review || "No written review" }, { key: "date", header: "Submitted", render: (row) => new Date(row.created_at).toLocaleString() }]} />}</Panel></section>;
+}
+
+function AccountDeletionRequestsPage() {
+  const [rows, setRows] = React.useState<DeletionRequestRow[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [updatingId, setUpdatingId] = React.useState<string | null>(null);
+  React.useEffect(() => { void fetch("/api/admin/account-deletion-requests", { credentials: "include", cache: "no-store" }).then((response) => response.json()).then((payload) => setRows(payload.requests || [])).catch(() => toast.error("Could not load account deletion requests.")).finally(() => setLoading(false)); }, []);
+  const updateRequest = async (row: DeletionRequestRow, status: "reviewing" | "completed" | "cancelled") => {
+    setUpdatingId(row.id);
+    try {
+      const response = await fetch("/api/admin/account-deletion-requests", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: row.id, status }) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Could not update request.");
+      setRows((current) => current.map((item) => item.id === row.id ? { ...item, status, updated_at: new Date().toISOString() } : item));
+      toast.success(`Request marked ${status}.`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not update request."); }
+    finally { setUpdatingId(null); }
+  };
+  return <section className="admin-console-grid"><div className="admin-console-stat-grid"><StatCard label="Open requests" value={formatNumber(rows.filter((row) => row.status === "pending" || row.status === "reviewing").length)} detail="pending member requests" icon={Trash2} /><StatCard label="Completed" value={formatNumber(rows.filter((row) => row.status === "completed").length)} detail="processed requests" icon={CheckCircle2} /><StatCard label="Total requests" value={formatNumber(rows.length)} detail="all time" icon={Users} /></div><Panel title="Account deletion requests" kicker="Privacy requests" icon={Trash2} className="is-wide">{loading ? <AdminPageSkeleton section="account-deletions" /> : <PaginatedTable rows={rows} getRowKey={(row) => row.id} emptyLabel="No account deletion requests." columns={[{ key: "member", header: "Member", render: (row) => <><strong>{row.user_label}</strong><span>{row.email || ""}</span></> }, { key: "reason", header: "Reason", render: (row) => row.reason || "Not provided" }, { key: "status", header: "Status", render: (row) => <span className={`admin-request-status is-${row.status}`}>{row.status}</span> }, { key: "date", header: "Requested", render: (row) => new Date(row.created_at).toLocaleString() }, { key: "actions", header: "Review", render: (row) => row.status === "completed" || row.status === "cancelled" ? <span className="admin-request-closed">Closed</span> : <div className="admin-request-actions"><Button size="sm" variant="outline" disabled={updatingId === row.id || row.status === "reviewing"} onClick={() => void updateRequest(row, "reviewing")}>Review</Button><Button size="sm" disabled={updatingId === row.id} onClick={() => void updateRequest(row, "completed")}>Complete</Button><Button size="sm" variant="ghost" disabled={updatingId === row.id} onClick={() => void updateRequest(row, "cancelled")}>Cancel</Button></div> }]} />}</Panel></section>;
+}
+
+function AdminSettingsPage({ admin }: { admin: AdminUser }) {
+  const [digest, setDigest] = React.useState(false);
+  const [compact, setCompact] = React.useState(false);
+  React.useEffect(() => { setDigest(localStorage.getItem("jf-admin-digest") === "true"); setCompact(localStorage.getItem("jf-admin-compact") === "true"); }, []);
+  const update = (key: string, value: boolean, setter: (value: boolean) => void) => { setter(value); localStorage.setItem(key, String(value)); toast.success("Preference saved"); };
+  return <section className="admin-settings-layout"><div className="admin-settings-account"><span className="admin-settings-avatar">{(admin.name || admin.username || admin.email || "J").charAt(0).toUpperCase()}</span><div><strong>{admin.name || admin.username || "JokaFlix Admin"}</strong><p>{admin.email} · {admin.role}</p></div><Button variant="outline" onClick={() => window.location.assign("/admin?section=profile")}>Manage profile</Button></div><Panel title="Workspace preferences" kicker="Settings" icon={Gauge} className="is-wide"><div className="admin-settings-rows"><label><span><strong>Weekly admin digest</strong><small>Save this preference for future dashboard email summaries.</small></span><input type="checkbox" checked={digest} onChange={(event) => update("jf-admin-digest", event.target.checked, setDigest)} /></label><label><span><strong>Compact data tables</strong><small>Use tighter row spacing across dashboard tables.</small></span><input type="checkbox" checked={compact} onChange={(event) => update("jf-admin-compact", event.target.checked, setCompact)} /></label><div><span><strong>Dashboard color</strong><small>JokaFlix primary accent</small></span><span className="admin-settings-color"><i /> Red</span></div><div><span><strong>Time zone</strong><small>Timestamps follow your browser settings.</small></span><strong>{Intl.DateTimeFormat().resolvedOptions().timeZone}</strong></div></div></Panel><Panel title="Data and privacy" kicker="Platform" icon={FileText} className="is-wide"><p className="admin-settings-copy">Account deletion requests stay in review until an administrator completes them. This avoids removing member data without an explicit, verified processing step.</p><Button asChild variant="outline"><Link href="/account/delete">Open deletion request information</Link></Button></Panel></section>;
 }
 
 function HealthPage({ data }: { data: AnalyticsData | null }) {
@@ -2807,17 +3209,17 @@ function HealthPage({ data }: { data: AnalyticsData | null }) {
       <Panel title="Health Trend" kicker="14 days" icon={LineChartIcon} className="is-wide">
         <ChartBox>
           {hasWeeklyTrend ? (
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
               <ComposedChart data={data?.weeklyTrend ?? []}>
                 <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                 <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} />
                 <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={38} />
-                <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                <Legend />
-                <Area type="monotone" dataKey="clicks" fill="#e50914" fillOpacity={0.14} stroke="#e50914" strokeWidth={3} />
-                <Line type="monotone" dataKey="users" stroke="#38bdf8" strokeWidth={3} dot={{ r: 4 }} />
+                <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                <ChartLegend />
+                <Area type="monotone" dataKey="clicks" fill="var(--color-clicks)" fillOpacity={0.14} stroke="var(--color-clicks)" strokeWidth={3} />
+                <Line type="monotone" dataKey="users" stroke="var(--color-users)" strokeWidth={3} dot={{ r: 4 }} />
               </ComposedChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           ) : (
             <EmptyChart label="Health trend appears after daily usage is tracked." />
           )}
@@ -2827,15 +3229,15 @@ function HealthPage({ data }: { data: AnalyticsData | null }) {
       <Panel title="Daily User Uptime" kicker="7 days" icon={Users}>
         <ChartBox>
           {hasActiveUsers ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data?.activeUsers ?? []}>
+            <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
+              <BarChart data={data?.activeUsers ?? []} barCategoryGap="5%" barGap={1}>
                 <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                 <XAxis dataKey="day" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} />
                 <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={36} />
-                <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-                <Bar dataKey="users" fill="#22c55e" radius={[8, 8, 0, 0]} />
+                <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+                <Bar dataKey="users" fill="var(--color-users)" radius={[8, 8, 0, 0]} />
               </BarChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           ) : (
             <EmptyChart label="User uptime appears after user sessions are tracked." />
           )}
@@ -2844,32 +3246,32 @@ function HealthPage({ data }: { data: AnalyticsData | null }) {
 
       <Panel title="Catalog Load" kicker="Signals" icon={Activity}>
         <ChartBox>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={signalData}>
+          <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
+            <BarChart data={signalData} barCategoryGap="5%" barGap={1}>
               <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
               <XAxis dataKey="name" stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} tickFormatter={formatChartLabel} />
               <YAxis stroke="rgba(255,255,255,0.58)" tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={formatChartValue} width={38} />
-              <Tooltip formatter={formatChartTooltip} contentStyle={tooltipStyle} />
-              <Bar dataKey="value" fill="#facc15" radius={[8, 8, 0, 0]} />
+              <ChartTooltip content={<ChartTooltipContent formatter={formatChartTooltip} />} contentStyle={tooltipStyle} />
+              <Bar dataKey="value" fill="var(--color-series)" radius={[8, 8, 0, 0]} />
             </BarChart>
-          </ResponsiveContainer>
+          </ChartContainer>
         </ChartBox>
       </Panel>
 
       <Panel title="Media Reliability Mix" kicker="Content health" icon={PieChartIcon}>
         <ChartBox>
           {hasMediaSplit ? (
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer config={dashboardChartConfig} className="admin-shadcn-chart">
               <PieChart>
                 <Pie data={data?.mediaSplit ?? []} dataKey="value" nameKey="name" innerRadius={58} outerRadius={104} paddingAngle={5}>
                   {(data?.mediaSplit ?? []).map((entry, index) => (
                     <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />
                   ))}
                 </Pie>
-                <Tooltip formatter={formatMediaTooltip} contentStyle={tooltipStyle} />
-                <Legend formatter={(value) => formatMediaType(String(value))} />
+                <ChartTooltip content={<ChartTooltipContent formatter={formatMediaTooltip} />} contentStyle={tooltipStyle} />
+                <ChartLegend formatter={(value) => formatMediaType(String(value))} />
               </PieChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           ) : (
             <EmptyChart label="Content health mix appears after movie and series clicks." />
           )}
@@ -2895,13 +3297,44 @@ export default function AdminDashboard({ admin }: { admin: AdminUser }) {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [activeSection, setActiveSection] = React.useState<SectionId>(() => readQueryOption("section", "overview", sectionIds));
+  const [selectedTitle, setSelectedTitle] = React.useState<SelectedAdminTitle | null>(null);
+  React.useEffect(() => {
+    const params = new URL(window.location.href).searchParams;
+    const mediaType = params.get("mediaType");
+    const tmdbId = params.get("tmdbId");
+    if ((mediaType === "movie" || mediaType === "tv") && tmdbId && /^\d{1,12}$/.test(tmdbId)) {
+      setSelectedTitle({ mediaType, tmdbId, title: params.get("title") || "Untitled" });
+    }
+  }, []);
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [duration, setDuration] = React.useState<AdminDuration>("last_30_days");
+  const [dashboardSearch, setDashboardSearch] = React.useState("");
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const searchRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
     document.body.classList.add("is-admin-console");
     return () => document.body.classList.remove("is-admin-console");
+  }, []);
+
+  React.useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      const shortcutKey = event.key.toLowerCase();
+      if ((event.metaKey || event.ctrlKey) && shortcutKey === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+        setSearchOpen(true);
+      }
+      if ((event.metaKey || event.ctrlKey) && (shortcutKey === "b" || event.code === "KeyB" || event.keyCode === 66)) {
+        event.preventDefault();
+        if (window.matchMedia("(max-width: 900px)").matches) setMobileOpen((value) => !value);
+        else setCollapsed((value) => !value);
+      }
+      if (event.key === "Escape") setSearchOpen(false);
+    };
+    document.addEventListener("keydown", handleShortcut, true);
+    return () => document.removeEventListener("keydown", handleShortcut, true);
   }, []);
 
   const loadAnalytics = React.useCallback(async (nextDuration = duration) => {
@@ -2977,7 +3410,20 @@ export default function AdminDashboard({ admin }: { admin: AdminUser }) {
 
   const setDashboardSection = React.useCallback((section: SectionId) => {
     setActiveSection(section);
-    updateDashboardQuery({ section: section === "overview" ? null : section });
+    setSelectedTitle(null);
+    updateDashboardQuery({ section: section === "overview" ? null : section, mediaType: null, tmdbId: null, title: null });
+  }, []);
+
+  const selectDashboardTitle = React.useCallback((item: TitleRank, mediaType: "movie" | "tv") => {
+    if (!item.tmdb_id) return;
+    setActiveSection("content");
+    setSelectedTitle({ mediaType, tmdbId: item.tmdb_id, title: item.title });
+    updateDashboardQuery({ section: "content", mediaType, tmdbId: item.tmdb_id, title: item.title });
+  }, []);
+
+  const clearDashboardTitle = React.useCallback(() => {
+    setSelectedTitle(null);
+    updateDashboardQuery({ section: "content", mediaType: null, tmdbId: null, title: null });
   }, []);
 
   const handleDurationChange = React.useCallback((nextDuration: AdminDuration) => {
@@ -2985,7 +3431,8 @@ export default function AdminDashboard({ admin }: { admin: AdminUser }) {
     setData((current) => current ? { ...current, period: { duration: nextDuration, label: durationOptions.find((option) => option.id === nextDuration)?.label || current.period.label } } : current);
   }, []);
 
-  const activePage = activeSection === "profile" ? { label: "Admin Profile" } : navItems.find((item) => item.id === activeSection) ?? navItems[0];
+  const activePage = selectedTitle && activeSection === "content" ? { label: "Title analytics" } : activeSection === "profile" ? { label: "Admin Profile" } : navItems.find((item) => item.id === activeSection) ?? navItems[0];
+  const searchResults = navItems.filter((item) => item.label.toLowerCase().includes(dashboardSearch.trim().toLowerCase()));
 
   return (
     <main className={`admin-console-page ${collapsed ? "is-nav-collapsed" : ""} ${mobileOpen ? "is-mobile-nav-open" : ""}`}>
@@ -2994,53 +3441,91 @@ export default function AdminDashboard({ admin }: { admin: AdminUser }) {
         collapsed={collapsed}
         mobileOpen={mobileOpen}
         setActiveSection={setDashboardSection}
-        setCollapsed={setCollapsed}
         setMobileOpen={setMobileOpen}
       />
-      <div className="admin-console-utility-row" aria-label="Admin utilities">
-        <div className="admin-console-theme-toggle">
-          <ThemeToggle />
+      <div className="admin-console-commandbar" aria-label="Dashboard tools">
+        <button
+          type="button"
+          className="admin-console-nav-toggle"
+          onClick={() => window.matchMedia("(max-width: 900px)").matches ? setMobileOpen(true) : setCollapsed((value) => !value)}
+          aria-label="Toggle admin navigation (⌘/Ctrl+B)"
+        >
+          {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+        </button>
+        <div className={`admin-console-search ${searchOpen ? "is-open" : ""}`}>
+          <Search aria-hidden="true" />
+          <input
+            ref={searchRef}
+            value={dashboardSearch}
+            onChange={(event) => setDashboardSearch(event.target.value)}
+            onFocus={() => setSearchOpen(true)}
+            onBlur={() => window.setTimeout(() => setSearchOpen(false), 120)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && searchResults[0]) {
+                setDashboardSection(searchResults[0].id);
+                setDashboardSearch("");
+                setSearchOpen(false);
+              }
+            }}
+            placeholder="Search dashboard…"
+            aria-label="Search dashboard pages"
+            aria-expanded={searchOpen}
+          />
+          <kbd>⌘ K</kbd>
+          {searchOpen && dashboardSearch.trim() && (
+            <div className="admin-console-search-results" role="listbox" aria-label="Dashboard pages">
+              {searchResults.length ? searchResults.map(({ id, label, icon: Icon }) => (
+                <button
+                  type="button"
+                  key={id}
+                  role="option"
+                  aria-selected={activeSection === id}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => { setDashboardSection(id); setDashboardSearch(""); setSearchOpen(false); searchRef.current?.blur(); }}
+                >
+                  <Icon />{label}<ChevronRight />
+                </button>
+              )) : <p>No dashboard pages found.</p>}
+            </div>
+          )}
         </div>
+        <div className="admin-console-commandbar-spacer" />
+        <div className="admin-console-theme-toggle"><ThemeToggle /></div>
         <AdminAccountMenu admin={admin} onViewProfile={() => setDashboardSection("profile")} />
       </div>
       <section className="admin-console-main" ref={mainRef}>
         <header className="admin-console-topbar">
-          <button type="button" className="admin-console-mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open admin navigation">
-            <Menu />
-          </button>
           <div>
-            <p className="section-kicker">Superadmin</p>
+            <p className="admin-console-breadcrumb">Platform <span>/</span> {activePage.label}</p>
             <h1>{activePage.label}</h1>
-            <span>{admin.username || admin.name || admin.email} · {data?.period.label || "Last 30 days"} analytics</span>
+            <span>{activeSection === "overview" ? "Your JokaFlix platform at a glance." : `${admin.username || admin.name || admin.email} · ${data?.period.label || "Last 30 days"} analytics`}</span>
           </div>
           <div className="admin-console-topbar-actions">
             <div className="admin-console-filter">
-              <AdminDropdown label="Duration" value={duration} options={durationOptions} onChange={handleDurationChange} />
+            <AdminDropdown label="Duration" showLabel={false} value={duration} options={durationOptions} onChange={handleDurationChange} />
             </div>
-            <Button className="admin-refresh-button" onClick={() => void loadAnalytics(duration)} disabled={loading}>
-              {loading ? <DashRing className="button-dash-ring" /> : <RefreshCw />}
-              Refresh
-            </Button>
           </div>
         </header>
 
         {error && <div className="admin-console-error">{error}</div>}
-        {loading && data && <AdminRefreshOverlay />}
-
-        {loading && !data ? (
+        {loading ? (
           <AdminPageSkeleton section={activeSection} />
         ) : (
           <div className="admin-console-section-enter" key={`${activeSection}-${data?.period.duration || duration}`}>
-            {activeSection === "overview" && <OverviewPage data={data} loading={loading} />}
+            {activeSection === "overview" && <DashboardWelcomeHero />}
+      {activeSection !== "users" && !selectedTitle && !["ai", "campaign", "settings", "feedback", "account-deletions", "audit"].includes(activeSection) && <DashboardStatStrip metrics={dashboardMetrics(activeSection, data)} />}
+            {activeSection === "overview" && <OverviewPage data={data} onSelectTitle={selectDashboardTitle} />}
             {activeSection === "traffic" && <TrafficPage data={data} />}
-            {activeSection === "content" && <ContentPage data={data} />}
+            {activeSection === "content" && (selectedTitle ? <TitleAnalyticsPage selectedTitle={selectedTitle} onBack={clearDashboardTitle} /> : <ContentPage data={data} onSelectTitle={selectDashboardTitle} />)}
             {activeSection === "users" && <UsersPage data={data} />}
-            {activeSection === "leaderboards" && <LeaderboardsPage data={data} />}
+            {activeSection === "leaderboards" && <LeaderboardsPage data={data} onSelectTitle={selectDashboardTitle} />}
             {activeSection === "audit" && <AuditLogsPage data={data} />}
             {activeSection === "reports" && <ReportsPage data={data} />}
             {activeSection === "campaign" && <CampaignPage data={data} />}
             {activeSection === "ai" && <AIManagerPage data={data} />}
-            {activeSection === "health" && <HealthPage data={data} />}
+            {activeSection === "settings" && <AdminSettingsPage admin={admin} />}
+            {activeSection === "feedback" && <AdminFeedbackPage />}
+            {activeSection === "account-deletions" && <AccountDeletionRequestsPage />}
             {activeSection === "profile" && <AdminProfilePage admin={admin} data={data} />}
           </div>
         )}
