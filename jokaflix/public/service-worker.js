@@ -1,4 +1,4 @@
-const CACHE_NAME = "jokaflix-pwa-v3";
+const CACHE_NAME = "jokaflix-pwa-v4";
 const APP_SHELL = ["/", "/manifest.json", "/jokaflix-mark.png"];
 
 self.addEventListener("install", (event) => {
@@ -28,6 +28,19 @@ self.addEventListener("fetch", (event) => {
   // Next.js build assets are content-addressed and must always come from the
   // current build; serving a cached stylesheet can leave layout fixes invisible.
   if (url.pathname.startsWith("/_next/")) return;
+  // Dynamic data must never come from the cache: API responses, signed player
+  // redirects, and React Server Component payloads used for client-side
+  // navigation. Serving those cache-first left episode pages on an old player
+  // build with expired playback tokens.
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/play/") ||
+    url.searchParams.has("_rsc") ||
+    request.headers.get("RSC") === "1" ||
+    request.headers.has("Next-Router-State-Tree")
+  ) {
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(
