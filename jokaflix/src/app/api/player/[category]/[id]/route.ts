@@ -16,7 +16,7 @@ export async function GET(
   }
 
   const searchParams = request.nextUrl.searchParams;
-  const player = searchParams.get("player") === "2embed" ? "2embed" as const : "gibox" as const;
+  const player = searchParams.get("player") === "2embed" ? "2embed" as const : "vidfast" as const;
   const season = searchParams.get("season") || "1";
   const episode = searchParams.get("episode") || "1";
   const full = searchParams.get("full") === "1";
@@ -38,6 +38,6 @@ export async function GET(
 
   return NextResponse.redirect(sourceUrl, {
     status: 307,
-    headers: mediaHeaders(),
+    headers: mediaHeaders({ "Referrer-Policy": "origin" }),
   });
 }

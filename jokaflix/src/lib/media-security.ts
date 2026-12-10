@@ -22,7 +22,7 @@ const BLOCKED_USER_AGENT_PARTS = [
 type PlaybackTokenInput = {
   category: string;
   id: string;
-  player: "gibox" | "2embed";
+  player: "vidfast" | "2embed";
   season?: string | null;
   episode?: string | null;
   full?: boolean;
@@ -61,7 +61,7 @@ function normalizePlaybackInput(input: PlaybackTokenInput) {
   return {
     category: input.category === "tv-show" ? "tv-show" : "movie",
     id: String(input.id || ""),
-    player: input.player === "2embed" ? "2embed" : "gibox",
+    player: input.player === "2embed" ? "2embed" : "vidfast",
     season: input.category === "tv-show" ? String(input.season || "1") : "",
     episode: input.category === "tv-show" ? String(input.episode || "1") : "",
     full: Boolean(input.full),

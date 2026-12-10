@@ -22,7 +22,7 @@ function playerHref(item: ContinueWatchingItem) {
   const progress = Math.max(0, Math.floor(Number(item.progress_seconds || 0)));
   const params = new URLSearchParams();
 
-  params.set("player", "gibox");
+  params.set("player", "vidfast");
 
   if (item.media_type === "tv") {
     params.set("season", String(item.season || 1));

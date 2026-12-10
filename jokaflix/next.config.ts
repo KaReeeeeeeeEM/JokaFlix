@@ -38,6 +38,12 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
+      {
+        // Player redirects must send our origin (never the path or token):
+        // embed providers refuse to stream to requests without a referrer.
+        source: "/api/player/:path*",
+        headers: [{ key: "Referrer-Policy", value: "origin" }],
+      },
     ];
   },
   env: {

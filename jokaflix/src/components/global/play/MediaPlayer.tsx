@@ -63,7 +63,7 @@ function buildPlayerPath({
 }: {
   tmdbId: string;
   type: "movie" | "tv";
-  player: "gibox" | "2embed";
+  player: "vidfast" | "2embed";
   season?: string | number | null;
   episode?: string | number | null;
 }) {
@@ -94,7 +94,7 @@ function buildPlayerEmbedPath({
 }: {
   tmdbId: string;
   type: "movie" | "tv";
-  player: "gibox" | "2embed";
+  player: "vidfast" | "2embed";
   season?: string | number | null;
   episode?: string | number | null;
   full?: boolean;
@@ -128,7 +128,7 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
   const full = searchParams?.get("full") === "1";
   const season = searchParams?.get("season");
   const episode = searchParams?.get("episode");
-  const selectedPlayer = searchParams?.get("player") === "2embed" ? "2embed" as const : "gibox" as const;
+  const selectedPlayer = searchParams?.get("player") === "2embed" ? "2embed" as const : "vidfast" as const;
   const queryResumeSeconds = Math.max(0, Math.floor(Number(searchParams?.get("resume") || 0)));
   const [storedResumeSeconds, setStoredResumeSeconds] = React.useState(0);
   const [isResumeLookupPending, setIsResumeLookupPending] = React.useState(false);
@@ -364,20 +364,20 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="outline" className="player-source-trigger" aria-label={`Playback source: TV ${selectedPlayer === "gibox" ? 1 : 2}`}>
-              TV {selectedPlayer === "gibox" ? 1 : 2}
+            <Button type="button" variant="outline" className="player-source-trigger" aria-label={`Playback source: TV ${selectedPlayer === "vidfast" ? 1 : 2}`}>
+              TV {selectedPlayer === "vidfast" ? 1 : 2}
               <ChevronDown className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="z-[120] w-56 max-w-[calc(100vw-1.5rem)]" portalContainer={playerPortalElement}>
-            {(["gibox", "2embed"] as const).map((player, index) => (
+            {(["vidfast", "2embed"] as const).map((player, index) => (
               <DropdownMenuItem key={player} asChild>
                 <Link
                   href={buildPlayerPath({ tmdbId, type, player, season: activeSeason, episode: activeEpisode })}
                   className="flex w-full items-center justify-between gap-4"
                   aria-current={selectedPlayer === player ? "page" : undefined}
                 >
-                  <span className="flex flex-col gap-0.5"><strong>TV {index + 1}</strong><small className="text-muted-foreground">{player === "gibox" ? "Primary player" : "Alternate player"}</small></span>
+                  <span className="flex flex-col gap-0.5"><strong>TV {index + 1}</strong><small className="text-muted-foreground">{player === "vidfast" ? "Primary player" : "Alternate player"}</small></span>
                   {selectedPlayer === player ? <Check className="h-4 w-4" /> : null}
                 </Link>
               </DropdownMenuItem>
@@ -427,7 +427,7 @@ export default function MediaPlayer({ playbackToken }: { playbackToken?: string 
             width="100%"
             height="100%"
             allow="autoplay *; encrypted-media *; fullscreen *; picture-in-picture *"
-            referrerPolicy="no-referrer"
+            referrerPolicy="origin"
             allowFullScreen
             frameBorder={0}
             className="player-frame"
